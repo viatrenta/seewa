@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}Cerrar sesión{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto py-8">
+  <div class="rounded-3xl border border-[#262632] bg-[#121216] p-8 text-center space-y-5">
+    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#18181F] text-[#F4A7BB]">
+      {% lucide_icon "log-out" "w-6 h-6" %}
+    </div>
+    <h1 class="font-display text-2xl font-bold text-[#F8F9FA]">¿Cerrar sesión?</h1>
+    <p class="text-sm text-[#A1A1AA]">Podrás volver a entrar cuando quieras con tu correo y contraseña.</p>
+    <form method="post" action="{% url 'account_logout' %}" class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+      {% csrf_token %}
+      <a href="{% url 'core:home' %}" class="rounded-full border border-[#262632] bg-[#0B0B0F] px-5 py-2.5 text-sm font-medium text-[#F8F9FA]">
+        Cancelar
+      </a>
+      <button type="submit" class="rounded-full bg-[#FF007F] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#E60073]">
+        Cerrar sesión
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

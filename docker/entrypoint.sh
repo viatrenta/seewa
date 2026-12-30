@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+echo "[seewa] Aplicando migraciones..."
+python manage.py migrate --noinput
+
+echo "[seewa] Sembrando integrantes iniciales (idempotente)..."
+python manage.py seed_members
+
+echo "[seewa] Recolectando archivos estáticos..."
+python manage.py collectstatic --noinput
+
+echo "[seewa] Iniciando servidor..."
+exec "$@"

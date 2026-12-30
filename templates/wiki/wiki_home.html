@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}Wiki de BLACKPINK{% endblock %}
+
+{% block content %}
+<div class="space-y-14">
+  <header class="space-y-3">
+    <span class="inline-flex items-center gap-1.5 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+      {% lucide_icon "book-open" "w-3.5 h-3.5" %}
+      Wiki Interactiva
+    </span>
+    <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#F8F9FA]">
+      BLACKPINK · Integrantes y Eras
+    </h1>
+    <p class="max-w-2xl text-sm sm:text-base text-[#A1A1AA]">
+      Explora las fichas de Jisoo, Jennie, Rosé y Lisa, y recorre la línea de tiempo del grupo por eras. La discografía completa por álbumes y canciones se integrará en la Fase 3.
+    </p>
+  </header>
+
+  <section>
+    <h2 class="mb-6 font-display text-lg sm:text-xl font-bold uppercase tracking-wider text-[#F8F9FA]">
+      Integrantes
+    </h2>
+    {% include "partials/bias_grid.html" %}
+  </section>
+
+  <section>
+    <h2 class="mb-6 font-display text-lg sm:text-xl font-bold uppercase tracking-wider text-[#F8F9FA]">
+      Línea de Tiempo por Eras
+    </h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {% for era in eras %}
+        <article class="rounded-2xl border border-[#262632] bg-[#121216] p-6 space-y-3 transition hover:border-[#FF007F]/50">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center rounded-full border border-[#262632] bg-[#18181F] px-2.5 py-0.5 text-xs font-semibold text-[#F4A7BB]">
+              {{ era.year_start }}{% if era.year_end and era.year_end != era.year_start %} – {{ era.year_end }}{% endif %}
+            </span>
+            <span class="h-2.5 w-2.5 rounded-full" style="background-color: {{ era.accent_color }};"></span>
+          </div>
+          <h3 class="font-display text-lg font-bold text-[#F8F9FA]">{{ era.name }}</h3>
+          <p class="text-sm leading-relaxed text-[#A1A1AA]">{{ era.description }}</p>
+        </article>
+      {% empty %}
+        <p class="text-sm text-[#A1A1AA]">Aún no hay eras registradas.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}Unirse al Fandom{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto py-4">
+  <div class="rounded-3xl border border-[#262632] bg-[#121216] p-7 sm:p-8 space-y-6">
+    <div class="text-center space-y-2">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+        {% lucide_icon "sparkles" "w-3.5 h-3.5" %}
+        Nuevo miembro
+      </span>
+      <h1 class="font-display text-2xl font-bold text-[#F8F9FA]">Únete a {{ SITE_NAME }}</h1>
+      <p class="text-sm text-[#A1A1AA]">
+        Crea tu cuenta para personalizar tu Bias, votar en encuestas y comentar.
+      </p>
+    </div>
+
+    <form method="post" action="{% url 'account_signup' %}" class="space-y-4">
+      {% csrf_token %}
+      {% if redirect_field_value %}
+        <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">
+      {% endif %}
+
+      {% if form.non_field_errors %}
+        <div class="rounded-xl border border-red-500/40 bg-red-500/10 p-3.5 text-xs text-red-200">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div>
+        <label for="id_username" class="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+          Nombre de usuario
+        </label>
+        <input
+          type="text"
+          name="username"
+          id="id_username"
+          value="{{ form.username.value|default:'' }}"
+          required
+          placeholder="ej. blink_mx"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-4 py-2.5 text-sm text-[#F8F9FA] placeholder-[#71717A] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        >
+        {% for error in form.username.errors %}
+          <p class="mt-1.5 text-xs text-red-400">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div>
+        <label for="id_display_name" class="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+          Nombre visible (opcional)
+        </label>
+        <input
+          type="text"
+          name="display_name"
+          id="id_display_name"
+          value="{{ form.display_name.value|default:'' }}"
+          placeholder="Cómo aparecerás en comentarios"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-4 py-2.5 text-sm text-[#F8F9FA] placeholder-[#71717A] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        >
+      </div>
+
+      <div>
+        <label for="id_email" class="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+          Correo electrónico
+        </label>
+        <input
+          type="email"
+          name="email"
+          id="id_email"
+          value="{{ form.email.value|default:'' }}"
+          required
+          placeholder="tu@correo.com"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-4 py-2.5 text-sm text-[#F8F9FA] placeholder-[#71717A] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        >
+        {% for error in form.email.errors %}
+          <p class="mt-1.5 text-xs text-red-400">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div>
+        <label for="id_password1" class="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+          Contraseña
+        </label>
+        <input
+          type="password"
+          name="password1"
+          id="id_password1"
+          required
+          placeholder="Mínimo 8 caracteres"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-4 py-2.5 text-sm text-[#F8F9FA] placeholder-[#71717A] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        >
+        {% for error in form.password1.errors %}
+          <p class="mt-1.5 text-xs text-red-400">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div>
+        <label for="id_password2" class="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+          Confirmar contraseña
+        </label>
+        <input
+          type="password"
+          name="password2"
+          id="id_password2"
+          required
+          placeholder="Repite tu contraseña"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-4 py-2.5 text-sm text-[#F8F9FA] placeholder-[#71717A] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        >
+        {% for error in form.password2.errors %}
+          <p class="mt-1.5 text-xs text-red-400">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <button
+        type="submit"
+        class="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FF007F] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#E60073] shadow-[0_0_20px_rgba(255,0,127,0.25)]"
+      >
+        Crear mi cuenta BLINK
+      </button>
+    </form>
+
+    <p class="text-center text-xs text-[#A1A1AA]">
+      ¿Ya tienes cuenta?
+      <a href="{% url 'account_login' %}" class="font-semibold text-[#F4A7BB] hover:text-[#FF007F]">
+        Inicia sesión
+      </a>
+    </p>
+  </div>
+</div>
+{% endblock %}

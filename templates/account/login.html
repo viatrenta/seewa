@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}Iniciar sesión{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto py-4">
+  <div class="rounded-3xl border border-[#262632] bg-[#121216] p-7 sm:p-8 space-y-6">
+    <div class="text-center space-y-2">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+        {% lucide_icon "log-in" "w-3.5 h-3.5" %}
+        Acceso BLINK
+      </span>
+      <h1 class="font-display text-2xl font-bold text-[#F8F9FA]">Iniciar sesión</h1>
+      <p class="text-sm text-[#A1A1AA]">
+        Entra para elegir tu Bias, comentar y participar en la comunidad.
+      </p>
+    </div>
+
+    <form method="post" action="{% url 'account_login' %}" class="space-y-5">
+      {% csrf_token %}
+      {% if redirect_field_value %}
+        <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">
+      {% endif %}
+
+      {% if form.non_field_errors %}
+        <div class="rounded-xl border border-red-500/40 bg-red-500/10 p-3.5 text-xs text-red-200">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div>
+        <label for="id_login" class="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+          Usuario o correo
+        </label>
+        <input
+          type="text"
+          name="login"
+          id="id_login"
+          value="{{ form.login.value|default:'' }}"
+          required
+          autofocus
+          placeholder="tu_usuario o correo@ejemplo.com"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-4 py-2.5 text-sm text-[#F8F9FA] placeholder-[#71717A] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        >
+        {% for error in form.login.errors %}
+          <p class="mt-1.5 text-xs text-red-400">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="id_password" class="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
+            Contraseña
+          </label>
+          <a href="{% url 'account_reset_password' %}" class="text-xs text-[#F4A7BB] hover:text-[#FF007F]">
+            ¿Olvidaste tu contraseña?
+          </a>
+        </div>
+        <input
+          type="password"
+          name="password"
+          id="id_password"
+          required
+          placeholder="••••••••"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-4 py-2.5 text-sm text-[#F8F9FA] placeholder-[#71717A] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        >
+        {% for error in form.password.errors %}
+          <p class="mt-1.5 text-xs text-red-400">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <label class="flex items-center gap-2 text-xs text-[#A1A1AA]">
+        <input type="checkbox" name="remember" class="rounded border-[#262632] bg-[#0B0B0F] text-[#FF007F] focus:ring-[#FF007F]">
+        Mantener sesión iniciada
+      </label>
+
+      <button
+        type="submit"
+        class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FF007F] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#E60073] shadow-[0_0_20px_rgba(255,0,127,0.25)]"
+      >
+        Entrar a {{ SITE_NAME }}
+      </button>
+    </form>
+
+    <p class="text-center text-xs text-[#A1A1AA]">
+      ¿Aún no tienes cuenta?
+      <a href="{% url 'account_signup' %}" class="font-semibold text-[#F4A7BB] hover:text-[#FF007F]">
+        Únete al Fandom
+      </a>
+    </p>
+  </div>
+</div>
+{% endblock %}

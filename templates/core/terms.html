@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Términos y Aviso Legal{% endblock %}
+
+{% block content %}
+<article class="max-w-3xl mx-auto space-y-8">
+  <header class="space-y-2">
+    <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F8F9FA]">
+      Términos de Uso y Aviso de Fan-Site
+    </h1>
+    <p class="text-sm text-[#A1A1AA]">
+      Normas básicas de convivencia y aclaración sobre la naturaleza independiente de esta comunidad.
+    </p>
+  </header>
+
+  <div class="rounded-2xl border border-[#262632] bg-[#121216] p-6 sm:p-8 space-y-6 text-sm leading-relaxed text-[#E4E4E7]">
+    <section class="space-y-2">
+      <h2 class="font-display text-base font-bold text-[#F4A7BB]">1. Comunidad independiente de fans</h2>
+      <p>
+        {{ SITE_NAME }} es un proyecto comunitario sin fines de afiliación oficial con YG Entertainment, The Black Label, ODD ATELIER, LLOUD, BLISSOO ni las integrantes de BLACKPINK. Todos los nombres, logotipos, fotografías y obras musicales pertenecen a sus respectivos titulares de derechos.
+      </p>
+    </section>
+
+    <section class="space-y-2">
+      <h2 class="font-display text-base font-bold text-[#F4A7BB]">2. Normas de convivencia</h2>
+      <p>
+        Mantenemos un ambiente respetuoso hacia las cuatro integrantes y hacia todos los miembros del fandom. No se permite el acoso, spam, discurso de odio ni contenido ofensivo en comentarios o perfiles; el equipo de moderación podrá ocultar o eliminar contenido que incumpla estas normas.
+      </p>
+    </section>
+  </div>
+</article>
+{% endblock %}

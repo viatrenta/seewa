@@ -1,0 +1,25 @@
+<footer class="mt-auto border-t border-[#262632]/80 bg-[#050505]">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#A1A1AA]">
+      <div class="text-center md:text-left space-y-1">
+        <p>
+          <span class="font-display font-semibold tracking-wider text-[#F8F9FA]">{{ SITE_NAME|upper }}</span>
+          · Hecho por fans para fans · Comunidad de fans en Español
+        </p>
+        <p class="text-[11px] text-[#71717A]">
+          Sitio independiente de fans no afiliado a YG Entertainment ni a BLACKPINK. Todas las marcas e imágenes pertenecen a sus respectivos propietarios.
+        </p>
+      </div>
+
+      <nav class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+        <a href="{% url 'core:home' %}" class="transition hover:text-[#F4A7BB]">Inicio</a>
+        <a href="{% url 'core:news_placeholder' %}" class="transition hover:text-[#F4A7BB]">Noticias</a>
+        <a href="{% url 'core:blog_placeholder' %}" class="transition hover:text-[#F4A7BB]">Blog</a>
+        <a href="{% url 'core:gallery_placeholder' %}" class="transition hover:text-[#F4A7BB]">Galería</a>
+        <a href="{% url 'wiki:home' %}" class="transition hover:text-[#F4A7BB]">Wiki</a>
+        <a href="{% url 'core:privacy' %}" class="transition hover:text-[#F4A7BB]">Privacidad</a>
+        <a href="{% url 'core:terms' %}" class="transition hover:text-[#F4A7BB]">Términos</a>
+      </nav>
+    </div>
+  </div>
+</footer>

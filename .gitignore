@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# Django
+*.log
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+media/
+local_settings.py
+
+# Environment & Secrets
+.env
+.env.local
+.env.prod
+
+# Tailwind compiled output (regenerated on build/dev)
+# Keep output.css ignored in git if built in Docker, or track if needed.
+# static/css/output.css
+
+# IDEs & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/

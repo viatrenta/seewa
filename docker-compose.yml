@@ -1,0 +1,51 @@
+services:
+  seewa-db:
+    image: postgres:16-alpine
+    container_name: seewa-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-seewa_db}
+      POSTGRES_USER: ${POSTGRES_USER:-seewa_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-seewa_dev_password}
+    volumes:
+      - seewa_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-seewa_user} -d ${POSTGRES_DB:-seewa_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - seewa-internal
+
+  seewa-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: seewa-web
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-seewa_user}:${POSTGRES_PASSWORD:-seewa_dev_password}@seewa-db:5432/${POSTGRES_DB:-seewa_db}
+    ports:
+      - "127.0.0.1:${SEEWA_WEB_PORT:-8000}:8000"
+    volumes:
+      - seewa_media_data:/app/media
+    depends_on:
+      seewa-db:
+        condition: service_healthy
+    networks:
+      - seewa-internal
+      # Si tu Nginx del Home Lab corre en una red Docker externa (ej. proxy_net),
+      # descomenta la siguiente línea y la sección de redes externas abajo:
+      # - proxy_net
+
+volumes:
+  seewa_postgres_data:
+  seewa_media_data:
+
+networks:
+  seewa-internal:
+    driver: bridge
+  # proxy_net:
+  #   external: true

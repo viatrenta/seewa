@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}{{ member.stage_name }} · Wiki{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-10">
+  <a href="{% url 'wiki:home' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4A7BB] hover:text-[#FF007F]">
+    ← Volver a la Wiki
+  </a>
+
+  <section class="overflow-hidden rounded-3xl border border-[#262632] bg-[#121216]">
+    <div
+      class="h-36 sm:h-44 w-full"
+      style="background: linear-gradient(135deg, {{ member.accent_color }}33 0%, #121216 70%);"
+    >
+      {% if member.cover_image %}
+        <img src="{{ member.cover_image.url }}" alt="{{ member.stage_name }}" class="h-full w-full object-cover object-top">
+      {% endif %}
+    </div>
+
+    <div class="px-6 sm:px-8 pb-8 -mt-12 sm:-mt-14">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div class="flex items-end gap-5">
+          {% if member.avatar %}
+            <img
+              src="{{ member.avatar.url }}"
+              alt="{{ member.stage_name }}"
+              class="h-24 w-24 sm:h-28 sm:w-28 rounded-full object-cover object-top bg-[#0B0B0F] {{ member.ring_classes }}"
+            >
+          {% else %}
+            <div class="flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-full bg-[#18181F] font-display text-3xl font-bold text-[#F8F9FA] {{ member.ring_classes }}">
+              {{ member.stage_name|slice:":1" }}
+            </div>
+          {% endif %}
+          <div class="pb-1">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-[#F8F9FA]">{{ member.stage_name }}</h1>
+            <p class="text-sm text-[#A1A1AA]">{{ member.full_name }}</p>
+          </div>
+        </div>
+
+        <span class="inline-flex self-start sm:self-end items-center rounded-full border px-3 py-1 text-xs font-semibold {{ member.badge_classes }}">
+          {{ member.role }}
+        </span>
+      </div>
+
+      <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="md:col-span-2 space-y-6">
+          <div>
+            <h2 class="font-display text-sm font-bold uppercase tracking-wider text-[#F4A7BB] mb-2">Biografía</h2>
+            <p class="text-sm sm:text-base leading-relaxed text-[#E4E4E7]">{{ member.bio }}</p>
+          </div>
+
+          {% if member.fun_facts %}
+            <div>
+              <h2 class="font-display text-sm font-bold uppercase tracking-wider text-[#F4A7BB] mb-3">Datos curiosos</h2>
+              <ul class="space-y-2 text-sm text-[#A1A1AA]">
+                {% for fact in member.fun_facts %}
+                  <li class="flex items-start gap-2.5">
+                    <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" style="background-color: {{ member.accent_color }};"></span>
+                    <span>{{ fact }}</span>
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+        </div>
+
+        <aside class="space-y-4 rounded-2xl border border-[#262632] bg-[#0B0B0F] p-5">
+          {% if member.birth_date %}
+            <div>
+              <p class="text-xs uppercase tracking-wider text-[#71717A]">Nacimiento</p>
+              <p class="mt-1 text-sm font-medium text-[#F8F9FA]">{{ member.birth_date|date:"d M Y" }}</p>
+            </div>
+          {% endif %}
+
+          {% if member.social_links %}
+            <div class="pt-2 border-t border-[#262632] space-y-2">
+              <p class="text-xs uppercase tracking-wider text-[#71717A]">Redes oficiales</p>
+              <div class="flex flex-col gap-2">
+                {% for network, url in member.social_links.items %}
+                  <a
+                    href="{{ url }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center justify-between rounded-xl border border-[#262632] bg-[#121216] px-3 py-2 text-xs font-medium capitalize text-[#F8F9FA] transition hover:border-[#FF007F]/50 hover:text-[#F4A7BB]"
+                  >
+                    <span>{{ network }}</span>
+                    {% lucide_icon "external-link" "w-3.5 h-3.5" %}
+                  </a>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- Otras integrantes -->
+  <section class="space-y-4">
+    <h2 class="font-display text-sm font-bold uppercase tracking-wider text-[#A1A1AA]">Explorar otras integrantes</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {% for other in other_members %}
+        <a href="{{ other.get_absolute_url }}" class="flex items-center gap-3 rounded-2xl border border-[#262632] bg-[#121216] p-4 transition hover:border-[#FF007F]/50">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#18181F] font-display text-sm font-bold text-[#F8F9FA] {{ other.ring_classes }}">
+            {{ other.stage_name|slice:":1" }}
+          </span>
+          <div class="min-w-0">
+            <p class="font-display text-sm font-bold text-[#F8F9FA]">{{ other.stage_name }}</p>
+            <p class="text-xs text-[#A1A1AA] line-clamp-1">{{ other.role }}</p>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

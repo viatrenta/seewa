@@ -1,0 +1,106 @@
+{% load icons %}
+<div id="bias-selector-grid" class="space-y-6">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
+    {% for member in members %}
+      {% with is_selected=False %}
+        <article class="group flex flex-col items-center rounded-2xl border {% if user.is_authenticated and not user.is_ot4 and user.bias_id == member.id %}border-[#FF007F]/70 shadow-[0_0_20px_rgba(255,0,127,0.18)]{% else %}border-[#262632]{% endif %} bg-[#121216] p-6 text-center transition duration-200 hover:-translate-y-0.5 hover:border-[#FF007F]/60 hover:shadow-[0_0_20px_rgba(255,0,127,0.18)]">
+          <a href="{{ member.get_absolute_url }}" class="flex flex-col items-center">
+            {% if member.avatar %}
+              <img
+                src="{{ member.avatar.url }}"
+                alt="{{ member.stage_name }}"
+                loading="lazy"
+                class="h-20 w-20 sm:h-24 sm:w-24 rounded-full object-cover object-top transition duration-200 group-hover:scale-105 {{ member.ring_classes }}"
+              >
+            {% else %}
+              <div class="flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-full bg-[#18181F] font-display text-2xl font-bold text-[#F8F9FA] transition duration-200 group-hover:scale-105 {{ member.ring_classes }}">
+                {{ member.stage_name|slice:":1" }}
+              </div>
+            {% endif %}
+
+            <h3 class="mt-4 font-display text-base sm:text-lg font-bold tracking-wide text-[#F8F9FA] transition group-hover:text-[#F4A7BB]">
+              {{ member.stage_name }}
+            </h3>
+            <p class="mt-1 text-xs text-[#A1A1AA] line-clamp-1">
+              {{ member.role }}
+            </p>
+          </a>
+
+          <div class="mt-5 w-full">
+            {% if user.is_authenticated %}
+              <form
+                method="post"
+                action="{% url 'accounts:select_bias' %}"
+                hx-post="{% url 'accounts:select_bias' %}"
+                hx-target="#bias-selector-grid"
+                hx-swap="outerHTML"
+              >
+                {% csrf_token %}
+                <input type="hidden" name="bias" value="{{ member.slug }}">
+                {% if not user.is_ot4 and user.bias_id == member.id %}
+                  <button
+                    type="submit"
+                    hx-disabled-elt="this"
+                    class="inline-flex w-full items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition {{ member.badge_classes }}"
+                  >
+                    {% lucide_icon "check" "w-3.5 h-3.5" %}
+                    Tu Bias actual
+                  </button>
+                {% else %}
+                  <button
+                    type="submit"
+                    hx-disabled-elt="this"
+                    class="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#262632] bg-[#0B0B0F] px-4 py-2 text-xs font-medium text-[#F8F9FA] transition hover:border-[#FF007F]/60 hover:bg-[#18181F] hover:text-[#F9A8D4]"
+                  >
+                    Elegir como Bias
+                  </button>
+                {% endif %}
+              </form>
+            {% else %}
+              <a
+                href="{% url 'account_login' %}?next={{ request.path }}"
+                class="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#262632] bg-[#0B0B0F] px-4 py-2 text-xs font-medium text-[#F8F9FA] transition hover:border-[#FF007F]/60 hover:bg-[#18181F] hover:text-[#F9A8D4]"
+              >
+                Elegir como Bias
+              </a>
+            {% endif %}
+          </div>
+        </article>
+      {% endwith %}
+    {% endfor %}
+  </div>
+
+  <!-- Opción OT4 discreta y aireada -->
+  <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#262632] bg-[#121216]/70 px-5 py-3.5">
+    <p class="text-xs sm:text-sm text-[#A1A1AA]">
+      ¿No puedes elegir solo una integrante? Personaliza tu insignia como <span class="font-semibold text-[#F4A7BB]">OT4</span>.
+    </p>
+    {% if user.is_authenticated %}
+      <form
+        method="post"
+        action="{% url 'accounts:select_bias' %}"
+        hx-post="{% url 'accounts:select_bias' %}"
+        hx-target="#bias-selector-grid"
+        hx-swap="outerHTML"
+      >
+        {% csrf_token %}
+        <input type="hidden" name="bias" value="ot4">
+        <button
+          type="submit"
+          hx-disabled-elt="this"
+          class="inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold transition {% if user.is_ot4 %}border-[#FF007F]/60 bg-gradient-to-r from-[#FF007F]/25 to-[#9B5DE5]/25 text-[#F9A8D4]{% else %}border-[#262632] bg-[#0B0B0F] text-[#F8F9FA] hover:border-[#FF007F]/60 hover:text-[#F9A8D4]{% endif %}"
+        >
+          {% if user.is_ot4 %}{% lucide_icon "check" "w-3.5 h-3.5" %} Eres OT4{% else %}{% lucide_icon "heart" "w-3.5 h-3.5 text-[#FF007F]" %} Elegir OT4 (Todas){% endif %}
+        </button>
+      </form>
+    {% else %}
+      <a
+        href="{% url 'account_login' %}?next={{ request.path }}"
+        class="inline-flex items-center gap-1.5 rounded-full border border-[#262632] bg-[#0B0B0F] px-4 py-1.5 text-xs font-medium text-[#F8F9FA] transition hover:border-[#FF007F]/60 hover:text-[#F9A8D4]"
+      >
+        {% lucide_icon "heart" "w-3.5 h-3.5 text-[#FF007F]" %}
+        Elegir OT4
+      </a>
+    {% endif %}
+  </div>
+</div>

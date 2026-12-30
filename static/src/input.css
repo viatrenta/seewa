@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@source "../../templates";
+@source "../../apps";
+
+@theme {
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-bp-bg: #050505;
+  --color-bp-bg-alt: #0B0B0F;
+  --color-bp-surface: #121216;
+  --color-bp-surface-hover: #18181F;
+  --color-bp-border: #262632;
+  --color-bp-neon: #FF007F;
+  --color-bp-pink: #F4A7BB;
+  --color-bp-pink-soft: #F9A8D4;
+  --color-bp-text: #F8F9FA;
+  --color-bp-muted: #A1A1AA;
+}
+
+@layer base {
+  html {
+    background-color: #050505;
+    color: #F8F9FA;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #050505;
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(255, 0, 127, 0.08), transparent 36%),
+      radial-gradient(circle at 88% 22%, rgba(155, 93, 229, 0.07), transparent 34%);
+    background-attachment: fixed;
+  }
+}
+
+/* HTMX loading indicator standard */
+.htmx-indicator {
+  display: none;
+}
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+  display: inline-flex;
+}
+
+[x-cloak] {
+  display: none !important;
+}

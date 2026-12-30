@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}Buscar{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-10">
+  <div class="space-y-4">
+    <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F8F9FA]">
+      Buscar en {{ SITE_NAME }}
+    </h1>
+    <form action="{% url 'core:search' %}" method="get" class="flex gap-3">
+      <div class="relative flex-1">
+        <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[#71717A]">
+          {% lucide_icon "search" "w-4 h-4" %}
+        </span>
+        <input
+          type="search"
+          name="q"
+          value="{{ query }}"
+          placeholder="Busca integrantes, eras, canciones, noticias..."
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] py-3 pl-11 pr-4 text-sm text-[#F8F9FA] placeholder-[#71717A] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        >
+      </div>
+      <button
+        type="submit"
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF007F] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#E60073]"
+      >
+        Buscar
+      </button>
+    </form>
+  </div>
+
+  {% if query %}
+    {% if members or eras %}
+      {% if members %}
+        <section class="space-y-4">
+          <h2 class="font-display text-base font-bold uppercase tracking-wider text-[#F4A7BB]">Integrantes</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {% for member in members %}
+              <a href="{{ member.get_absolute_url }}" class="flex items-center gap-4 rounded-2xl border border-[#262632] bg-[#121216] p-5 transition hover:border-[#FF007F]/60">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#18181F] font-display text-lg font-bold text-[#F8F9FA] {{ member.ring_classes }}">
+                  {{ member.stage_name|slice:":1" }}
+                </div>
+                <div class="min-w-0">
+                  <h3 class="font-display text-base font-bold text-[#F8F9FA]">{{ member.stage_name }}</h3>
+                  <p class="text-xs text-[#A1A1AA] line-clamp-1">{{ member.role }}</p>
+                </div>
+              </a>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if eras %}
+        <section class="space-y-4">
+          <h2 class="font-display text-base font-bold uppercase tracking-wider text-[#F4A7BB]">Eras</h2>
+          <div class="space-y-4">
+            {% for era in eras %}
+              <div class="rounded-2xl border border-[#262632] bg-[#121216] p-5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-display text-base font-bold text-[#F8F9FA]">{{ era.name }}</h3>
+                  <span class="rounded-full border border-[#262632] bg-[#18181F] px-2.5 py-0.5 text-xs text-[#A1A1AA]">
+                    {{ era.year_start }}{% if era.year_end and era.year_end != era.year_start %}–{{ era.year_end }}{% endif %}
+                  </span>
+                </div>
+                <p class="mt-2 text-sm text-[#A1A1AA]">{{ era.description }}</p>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    {% else %}
+      <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-12 text-center">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#18181F] text-[#F4A7BB]">
+          {% lucide_icon "search" "w-6 h-6" %}
+        </div>
+        <h3 class="font-display text-base font-semibold text-[#F8F9FA]">Sin resultados para "{{ query }}"</h3>
+        <p class="mt-1 max-w-sm text-sm text-[#A1A1AA]">
+          Prueba con el nombre de una integrante (Jisoo, Jennie, Rosé, Lisa) o una era (BORN PINK, THE ALBUM).
+        </p>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="rounded-2xl border border-[#262632] bg-[#121216] p-6 text-sm text-[#A1A1AA]">
+      Escribe un término para buscar en la Wiki. En las siguientes fases el buscador también incluirá Noticias, Blog, Discografía y Galería.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

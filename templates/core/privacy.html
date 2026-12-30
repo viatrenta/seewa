@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Política de Privacidad{% endblock %}
+
+{% block content %}
+<article class="max-w-3xl mx-auto space-y-8">
+  <header class="space-y-2">
+    <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F8F9FA]">
+      Política de Privacidad
+    </h1>
+    <p class="text-sm text-[#A1A1AA]">
+      Información sobre cómo {{ SITE_NAME }} gestiona los datos de sus miembros registrados.
+    </p>
+  </header>
+
+  <div class="rounded-2xl border border-[#262632] bg-[#121216] p-6 sm:p-8 space-y-6 text-sm leading-relaxed text-[#E4E4E7]">
+    <section class="space-y-2">
+      <h2 class="font-display text-base font-bold text-[#F4A7BB]">1. Datos que recopilamos</h2>
+      <p>
+        Al registrarte en {{ SITE_NAME }}, almacenamos tu nombre de usuario, correo electrónico y, de forma opcional, tu nombre visible, avatar, biografía, Bias y Era favorita para personalizar tu perfil y participación en la comunidad.
+      </p>
+    </section>
+
+    <section class="space-y-2">
+      <h2 class="font-display text-base font-bold text-[#F4A7BB]">2. Uso de la información</h2>
+      <p>
+        Tus datos se utilizan exclusivamente para gestionar tu cuenta, mostrar tus comentarios, votos en encuestas, participación en torneos y progreso en trivias. Nunca vendemos ni cedemos tu correo a terceros.
+      </p>
+    </section>
+
+    <section class="space-y-2">
+      <h2 class="font-display text-base font-bold text-[#F4A7BB]">3. Eliminación y control</h2>
+      <p>
+        Puedes actualizar tu perfil en cualquier momento desde tu panel de cuenta o solicitar la eliminación de tu cuenta y datos asociados contactando a la administración de la comunidad.
+      </p>
+    </section>
+  </div>
+</article>
+{% endblock %}

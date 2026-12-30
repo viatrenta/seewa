@@ -1,0 +1,190 @@
+{% load icons %}
+<header
+  x-data="{ mobileOpen: false, userMenuOpen: false }"
+  class="sticky top-0 z-40 border-b border-[#262632]/80 bg-[#050505]/90 backdrop-blur-md"
+>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex h-20 items-center justify-between gap-4">
+      <!-- Brand -->
+      <a href="{% url 'core:home' %}" class="flex flex-col items-start group shrink-0">
+        <span class="rounded-md border border-[#F4A7BB]/70 px-2.5 py-0.5 font-display text-sm font-bold tracking-[0.22em] text-[#F4A7BB] transition group-hover:border-[#FF007F] group-hover:text-white">
+          BLACKPINK
+        </span>
+        <span class="mt-1 text-[10px] font-semibold uppercase tracking-[0.26em] text-[#A1A1AA]">
+          {{ SITE_NAME }}
+        </span>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-6 lg:gap-7 text-sm font-medium">
+        <a
+          href="{% url 'core:home' %}"
+          class="py-1 transition {% if request.resolver_match.url_name == 'home' and request.resolver_match.app_name == 'core' %}text-[#F4A7BB] border-b-2 border-[#FF007F]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
+        >Inicio</a>
+        <a
+          href="{% url 'core:news_placeholder' %}"
+          class="py-1 transition {% if request.resolver_match.url_name == 'news_placeholder' %}text-[#F4A7BB] border-b-2 border-[#FF007F]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
+        >Noticias</a>
+        <a
+          href="{% url 'core:blog_placeholder' %}"
+          class="py-1 transition {% if request.resolver_match.url_name == 'blog_placeholder' %}text-[#F4A7BB] border-b-2 border-[#FF007F]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
+        >Blog</a>
+        <a
+          href="{% url 'core:gallery_placeholder' %}"
+          class="py-1 transition {% if request.resolver_match.url_name == 'gallery_placeholder' %}text-[#F4A7BB] border-b-2 border-[#FF007F]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
+        >Galería</a>
+        <a
+          href="{% url 'wiki:home' %}"
+          class="py-1 transition {% if request.resolver_match.app_name == 'wiki' %}text-[#F4A7BB] border-b-2 border-[#FF007F]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
+        >Wiki</a>
+        <a
+          href="{% url 'core:community_placeholder' %}"
+          class="py-1 transition {% if request.resolver_match.url_name == 'community_placeholder' %}text-[#F4A7BB] border-b-2 border-[#FF007F]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
+        >Comunidad</a>
+      </nav>
+
+      <!-- Search + Auth Controls (Mutually Exclusive) -->
+      <div class="hidden md:flex items-center gap-3">
+        <form action="{% url 'core:search' %}" method="get" class="relative">
+          <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[#71717A]">
+            {% lucide_icon "search" "w-4 h-4" %}
+          </span>
+          <input
+            type="search"
+            name="q"
+            value="{{ request.GET.q|default:'' }}"
+            placeholder="Buscar..."
+            aria-label="Buscar en el sitio"
+            class="w-40 lg:w-52 rounded-full border border-[#262632] bg-[#121216] py-2 pl-9 pr-4 text-sm text-[#F8F9FA] placeholder-[#71717A] transition focus:w-60 focus:border-[#FF007F] focus:outline-none"
+          >
+        </form>
+
+        {% if user.is_authenticated %}
+          <div class="relative">
+            <button
+              type="button"
+              @click="userMenuOpen = !userMenuOpen"
+              @click.outside="userMenuOpen = false"
+              class="flex items-center gap-2.5 rounded-full border border-[#262632] bg-[#121216] py-1.5 pl-1.5 pr-3 text-sm transition hover:border-[#FF007F]/60"
+            >
+              {% if user.avatar %}
+                <img
+                  src="{{ user.avatar.url }}"
+                  alt="{{ user.public_name }}"
+                  class="h-8 w-8 rounded-full object-cover object-top {{ user.bias_ring_classes }}"
+                >
+              {% else %}
+                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#18181F] font-display text-xs font-bold text-[#F4A7BB] {{ user.bias_ring_classes }}">
+                  {{ user.initials }}
+                </span>
+              {% endif %}
+              <span class="max-w-[110px] truncate font-medium text-[#F8F9FA]">{{ user.public_name }}</span>
+              {% if user.bias_label %}
+                <span class="hidden lg:inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold {{ user.bias_badge_classes }}">
+                  {{ user.bias_label }}
+                </span>
+              {% endif %}
+              {% lucide_icon "chevron-down" "w-4 h-4 text-[#A1A1AA]" %}
+            </button>
+
+            <div
+              x-show="userMenuOpen"
+              x-cloak
+              x-transition
+              class="absolute right-0 mt-2 w-56 rounded-2xl border border-[#262632] bg-[#121216] p-2 shadow-xl"
+            >
+              <a href="{% url 'accounts:profile' %}" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-[#F8F9FA] transition hover:bg-[#18181F]">
+                {% lucide_icon "user" "w-4 h-4 text-[#F4A7BB]" %}
+                Mi Perfil BLINK
+              </a>
+              <a href="{% url 'accounts:profile_edit' %}" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-[#F8F9FA] transition hover:bg-[#18181F]">
+                {% lucide_icon "settings" "w-4 h-4 text-[#A1A1AA]" %}
+                Editar Perfil y Bias
+              </a>
+              <div class="my-1.5 border-t border-[#262632]"></div>
+              <form method="post" action="{% url 'account_logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-red-300 transition hover:bg-red-500/10">
+                  {% lucide_icon "log-out" "w-4 h-4" %}
+                  Cerrar sesión
+                </button>
+              </form>
+            </div>
+          </div>
+        {% else %}
+          <a
+            href="{% url 'account_login' %}"
+            class="rounded-full px-3.5 py-2 text-sm font-medium text-[#A1A1AA] transition hover:text-[#F8F9FA]"
+          >
+            Iniciar sesión
+          </a>
+          <a
+            href="{% url 'account_signup' %}"
+            class="inline-flex items-center justify-center gap-2 rounded-full bg-[#FF007F] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#E60073] shadow-[0_0_20px_rgba(255,0,127,0.25)]"
+          >
+            {% lucide_icon "sparkles" "w-4 h-4" %}
+            Unirse al Fandom
+          </a>
+        {% endif %}
+      </div>
+
+      <!-- Mobile menu button -->
+      <button
+        type="button"
+        @click="mobileOpen = !mobileOpen"
+        class="md:hidden inline-flex items-center justify-center rounded-xl border border-[#262632] bg-[#121216] p-2 text-[#F8F9FA]"
+        aria-label="Abrir menú"
+      >
+        <span x-show="!mobileOpen">{% lucide_icon "menu" "w-5 h-5" %}</span>
+        <span x-show="mobileOpen" x-cloak>{% lucide_icon "x" "w-5 h-5" %}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile drawer -->
+  <div x-show="mobileOpen" x-cloak x-transition class="md:hidden border-t border-[#262632] bg-[#0B0B0F] px-4 py-5 space-y-4">
+    <form action="{% url 'core:search' %}" method="get" class="relative">
+      <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[#71717A]">
+        {% lucide_icon "search" "w-4 h-4" %}
+      </span>
+      <input
+        type="search"
+        name="q"
+        placeholder="Buscar en {{ SITE_NAME }}..."
+        class="w-full rounded-full border border-[#262632] bg-[#121216] py-2.5 pl-9 pr-4 text-sm text-[#F8F9FA] placeholder-[#71717A] focus:border-[#FF007F] focus:outline-none"
+      >
+    </form>
+
+    <nav class="flex flex-col space-y-1 text-sm font-medium">
+      <a href="{% url 'core:home' %}" class="rounded-xl px-3 py-2 text-[#F8F9FA] hover:bg-[#121216]">Inicio</a>
+      <a href="{% url 'core:news_placeholder' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Noticias</a>
+      <a href="{% url 'core:blog_placeholder' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Blog</a>
+      <a href="{% url 'core:gallery_placeholder' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Galería</a>
+      <a href="{% url 'wiki:home' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Wiki</a>
+      <a href="{% url 'core:community_placeholder' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Comunidad</a>
+    </nav>
+
+    <div class="pt-3 border-t border-[#262632] flex flex-col gap-2.5">
+      {% if user.is_authenticated %}
+        <a href="{% url 'accounts:profile' %}" class="inline-flex items-center justify-center gap-2 rounded-full border border-[#262632] bg-[#121216] px-4 py-2.5 text-sm font-medium text-[#F8F9FA]">
+          {% lucide_icon "user" "w-4 h-4 text-[#F4A7BB]" %}
+          Mi Perfil ({{ user.public_name }})
+        </a>
+        <form method="post" action="{% url 'account_logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="w-full rounded-full border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm font-medium text-red-300">
+            Cerrar sesión
+          </button>
+        </form>
+      {% else %}
+        <a href="{% url 'account_login' %}" class="inline-flex items-center justify-center rounded-full border border-[#262632] bg-[#121216] px-4 py-2.5 text-sm font-medium text-[#F8F9FA]">
+          Iniciar sesión
+        </a>
+        <a href="{% url 'account_signup' %}" class="inline-flex items-center justify-center gap-2 rounded-full bg-[#FF007F] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_0_20px_rgba(255,0,127,0.25)]">
+          {% lucide_icon "sparkles" "w-4 h-4" %}
+          Unirse al Fandom
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</header>
