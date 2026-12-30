@@ -37,14 +37,34 @@ def era_detail(request, slug):
 def member_detail(request, slug):
     member = get_object_or_404(Member, slug=slug)
     other_members = Member.objects.exclude(pk=member.pk)
-    member_songs = member.songs.select_related("album", "album__era")[:12]
+    raw_songs = list(member.songs.select_related("album", "album__era")[:16])
+    # Show songs with an official MV first so the default inline player has video ready
+    raw_songs.sort(key=lambda s: (0 if s.youtube_embed_id else 1, s.album.release_date or s.id))
+
+    member_songs_payload = [
+        {
+            "id": s.id,
+            "title": s.title,
+            "album": s.album.title,
+            "duration": s.duration_display,
+            "credits": s.credits,
+            "trivia": s.trivia,
+            "youtube_id": s.youtube_embed_id,
+            "thumbnail": s.youtube_thumbnail_url,
+            "youtube_url": s.youtube_url,
+            "detail_url": s.get_absolute_url(),
+        }
+        for s in raw_songs
+    ]
+
     return render(
         request,
         "wiki/member_detail.html",
         {
             "member": member,
             "other_members": other_members,
-            "member_songs": member_songs,
+            "member_songs": raw_songs,
+            "member_songs_payload": member_songs_payload,
         },
     )
 

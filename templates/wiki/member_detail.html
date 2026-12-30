@@ -97,26 +97,150 @@
     </div>
   </section>
 
-  <!-- Canciones relacionadas -->
+  <!-- Canciones relacionadas (Reproductor integrado + lista en la misma página) -->
   {% if member_songs %}
-    <section class="space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="font-display text-sm font-bold uppercase tracking-wider text-[#F4A7BB]">Canciones destacadas</h2>
-        <a href="{% url 'media_hub:gallery_list' %}?integrante={{ member.slug }}" class="inline-flex items-center gap-1.5 text-xs font-medium text-[#F4A7BB] hover:text-[#FF007F]">
+    {{ member_songs_payload|json_script:"member-songs-data" }}
+    <section
+      x-data="{
+        songs: JSON.parse(document.getElementById('member-songs-data').textContent),
+        activeIndex: 0,
+        playing: false,
+        get activeSong() { return this.songs[this.activeIndex] || null; },
+        selectSong(idx) {
+          this.activeIndex = idx;
+          this.playing = Boolean(this.songs[idx] && this.songs[idx].youtube_id);
+        }
+      }"
+      class="space-y-5"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-display text-lg sm:text-xl font-bold uppercase tracking-wider text-[#F8F9FA]">
+            Canciones destacadas
+          </h2>
+          <p class="mt-1 text-xs sm:text-sm text-[#A1A1AA]">
+            Selecciona cualquier canción de la lista para ver su video y detalles sin salir de esta página.
+          </p>
+        </div>
+        <a href="{% url 'media_hub:gallery_list' %}?integrante={{ member.slug }}" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[#F4A7BB] hover:text-[#FF007F]">
           Ver en Galería
           {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
         </a>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {% for song in member_songs %}
-          <a href="{{ song.get_absolute_url }}" class="group flex items-center justify-between gap-3 rounded-2xl border border-[#262632] bg-[#121216] p-4 transition hover:border-[#FF007F]/50">
-            <div class="min-w-0">
-              <p class="font-display text-sm font-semibold text-[#F8F9FA] truncate group-hover:text-[#F9A8D4]">{{ song.title }}</p>
-              <p class="text-xs text-[#A1A1AA] truncate">{{ song.album.title }}</p>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Visor / Reproductor activo (Facade) -->
+        <div class="lg:col-span-7 overflow-hidden rounded-2xl border border-[#262632] bg-[#121216]">
+          <div class="relative aspect-video w-full bg-[#0B0B0F]">
+            <!-- Video con YouTube ID: Facade antes de reproducir -->
+            <template x-if="activeSong && activeSong.youtube_id && !playing">
+              <button
+                type="button"
+                @click="playing = true"
+                class="group relative flex h-full w-full items-center justify-center focus:outline-none"
+                :aria-label="'Reproducir ' + activeSong.title"
+              >
+                <img
+                  :src="activeSong.thumbnail"
+                  :alt="activeSong.title"
+                  loading="lazy"
+                  class="h-full w-full object-cover object-center opacity-80 transition duration-300 group-hover:scale-105 group-hover:opacity-100"
+                >
+                <div class="absolute inset-0 bg-black/35 group-hover:bg-black/20 transition"></div>
+                <span class="relative flex h-16 w-16 items-center justify-center rounded-full bg-[#FF007F] text-white shadow-[0_0_25px_rgba(255,0,127,0.45)] transition group-hover:scale-110">
+                  {% lucide_icon "play" "w-7 h-7 ml-0.5" %}
+                </span>
+              </button>
+            </template>
+
+            <!-- Video activo: iframe cargado bajo demanda -->
+            <template x-if="activeSong && activeSong.youtube_id && playing">
+              <iframe
+                :key="activeSong.id"
+                :src="'https://www.youtube-nocookie.com/embed/' + activeSong.youtube_id + '?autoplay=1&rel=0'"
+                :title="activeSong.title"
+                class="h-full w-full border-0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+              ></iframe>
+            </template>
+
+            <!-- Fallback si la canción no tiene MV en YouTube -->
+            <template x-if="activeSong && !activeSong.youtube_id">
+              <div class="flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#121216] via-[#1C0B16] to-[#18181F] p-6 text-center">
+                <div class="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#FF007F]/30 bg-[#FF007F]/10 text-[#F4A7BB]">
+                  {% lucide_icon "music" "w-7 h-7" %}
+                </div>
+                <p class="font-display text-base font-bold text-[#F8F9FA]" x-text="activeSong.title"></p>
+                <p class="max-w-xs text-xs text-[#A1A1AA]">
+                  Esta pista no tiene videoclip oficial enlazado, pero puedes consultar su ficha completa en la Wiki.
+                </p>
+              </div>
+            </template>
+          </div>
+
+          <!-- Detalles de la canción seleccionada -->
+          <div x-show="activeSong" class="p-5 sm:p-6 space-y-3 border-t border-[#262632]">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="font-display text-lg font-bold text-[#F8F9FA]" x-text="activeSong.title"></h3>
+                <p class="text-xs text-[#A1A1AA]">
+                  <span x-text="activeSong.album"></span> · <span x-text="activeSong.duration"></span>
+                </p>
+              </div>
+              <a
+                :href="activeSong.detail_url"
+                class="inline-flex items-center gap-1.5 rounded-full border border-[#262632] bg-[#0B0B0F] px-3.5 py-1.5 text-xs font-medium text-[#F4A7BB] transition hover:border-[#FF007F]/60 hover:text-white shrink-0"
+              >
+                Ficha completa
+                {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
+              </a>
             </div>
-            <span class="text-xs text-[#71717A] tabular-nums shrink-0">{{ song.duration_display }}</span>
-          </a>
-        {% endfor %}
+
+            <p x-show="activeSong.trivia" class="text-xs sm:text-sm leading-relaxed text-[#A1A1AA]" x-text="activeSong.trivia"></p>
+            <p x-show="activeSong.credits" class="text-[11px] text-[#71717A]" x-text="activeSong.credits"></p>
+          </div>
+        </div>
+
+        <!-- Lista interactiva de canciones (cambio instantáneo sin recargar) -->
+        <div class="lg:col-span-5 rounded-2xl border border-[#262632] bg-[#121216] p-3 sm:p-4">
+          <div class="max-h-[430px] overflow-y-auto space-y-2 pr-1">
+            <template x-for="(song, idx) in songs" :key="song.id">
+              <button
+                type="button"
+                @click="selectSong(idx)"
+                :class="activeIndex === idx ? 'border-[#FF007F] bg-[#FF007F]/15 text-white' : 'border-[#262632] bg-[#0B0B0F] text-[#E4E4E7] hover:border-[#FF007F]/50 hover:bg-[#18181F]'"
+                class="group flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <span
+                    :class="activeIndex === idx ? 'bg-[#FF007F] text-white' : 'bg-[#18181F] text-[#F4A7BB] group-hover:text-white'"
+                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition"
+                  >
+                    <template x-if="song.youtube_id">
+                      <span>{% lucide_icon "play" "w-3.5 h-3.5 ml-0.5" %}</span>
+                    </template>
+                    <template x-if="!song.youtube_id">
+                      <span>{% lucide_icon "music" "w-3.5 h-3.5" %}</span>
+                    </template>
+                  </span>
+                  <div class="min-w-0">
+                    <p class="font-display text-sm font-semibold line-clamp-1" x-text="song.title"></p>
+                    <p class="text-[11px] text-[#A1A1AA] line-clamp-1" x-text="song.album"></p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <span
+                    x-show="song.youtube_id"
+                    class="rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#F4A7BB]"
+                  >MV</span>
+                  <span class="text-xs text-[#A1A1AA] tabular-nums" x-text="song.duration"></span>
+                </div>
+              </button>
+            </template>
+          </div>
+        </div>
       </div>
     </section>
   {% endif %}
