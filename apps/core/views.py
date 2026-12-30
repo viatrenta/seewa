@@ -1,8 +1,9 @@
-from django.db.models import Q
 from django.shortcuts import render
 
+from apps.core.search import run_global_search
 from apps.editorial.models import BlogPost, NewsArticle, PublicationStatus
-from apps.wiki.models import Era, Member
+from apps.media_hub.models import MediaItem
+from apps.wiki.models import Member
 
 
 def home_view(request):
@@ -58,6 +59,10 @@ def home_view(request):
     highlights.sort(key=lambda x: x["date"], reverse=True)
     community_highlights = highlights[:4]
 
+    gallery_preview = list(
+        MediaItem.objects.select_related("era").prefetch_related("members")[:4]
+    )
+
     return render(
         request,
         "core/home.html",
@@ -65,56 +70,20 @@ def home_view(request):
             "members": members,
             "hero_article": hero_article,
             "community_highlights": community_highlights,
+            "gallery_preview": gallery_preview,
         },
     )
 
 
 def search_view(request):
     query = request.GET.get("q", "").strip()
-    members = Member.objects.none()
-    eras = Era.objects.none()
-    news_results = NewsArticle.objects.none()
-    blog_results = BlogPost.objects.none()
-
-    if query:
-        members = Member.objects.filter(
-            Q(stage_name__icontains=query)
-            | Q(full_name__icontains=query)
-            | Q(role__icontains=query)
-            | Q(bio__icontains=query)
-        )
-        eras = Era.objects.filter(
-            Q(name__icontains=query) | Q(description__icontains=query)
-        )
-        news_results = (
-            NewsArticle.objects.filter(status=PublicationStatus.PUBLISHED)
-            .filter(
-                Q(title__icontains=query)
-                | Q(summary__icontains=query)
-                | Q(body__icontains=query)
-                | Q(source_name__icontains=query)
-            )
-            .select_related("category")[:10]
-        )
-        blog_results = (
-            BlogPost.objects.filter(status=PublicationStatus.PUBLISHED)
-            .filter(
-                Q(title__icontains=query)
-                | Q(excerpt__icontains=query)
-                | Q(body__icontains=query)
-            )
-            .select_related("category", "author")[:10]
-        )
-
+    results = run_global_search(query)
     return render(
         request,
         "core/search.html",
         {
             "query": query,
-            "members": members,
-            "eras": eras,
-            "news_results": news_results,
-            "blog_results": blog_results,
+            **results,
         },
     )
 

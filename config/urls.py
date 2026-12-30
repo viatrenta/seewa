@@ -13,6 +13,7 @@ urlpatterns = [
     path("cuentas/", include("allauth.urls")),
     path("cuenta/", include("apps.accounts.urls")),
     path("wiki/", include("apps.wiki.urls")),
+    path("galeria/", include("apps.media_hub.urls")),
     path("comunidad/", include("apps.community.urls")),
     path("", include("apps.editorial.urls")),
     path("", include("apps.core.urls")),

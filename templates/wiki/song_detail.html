@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}{{ song.title }} · {{ song.album.title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-10">
+  <!-- Breadcrumb -->
+  <nav class="flex flex-wrap items-center gap-2 text-xs font-medium text-[#A1A1AA]">
+    <a href="{% url 'wiki:home' %}" class="hover:text-[#F4A7BB]">Wiki</a>
+    <span>/</span>
+    <a href="{% url 'wiki:discography' %}" class="hover:text-[#F4A7BB]">Discografía</a>
+    <span>/</span>
+    <a href="{{ song.album.get_absolute_url }}" class="hover:text-[#F4A7BB]">{{ song.album.title }}</a>
+    <span>/</span>
+    <span class="text-[#F8F9FA]">{{ song.title }}</span>
+  </nav>
+
+  <!-- Song Header -->
+  <header class="rounded-3xl border border-[#262632] bg-[#121216] p-6 sm:p-8 space-y-5">
+    <div class="flex flex-wrap items-center gap-2.5">
+      <span class="inline-flex items-center gap-1 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+        {% lucide_icon "music" "w-3.5 h-3.5" %}
+        Pista #{{ song.track_number }}
+      </span>
+      <a href="{{ song.album.get_absolute_url }}" class="inline-flex items-center rounded-full border border-[#262632] bg-[#18181F] px-3 py-1 text-xs font-medium text-[#A1A1AA] hover:text-white">
+        {{ song.album.title }}
+      </a>
+      <span class="inline-flex items-center gap-1 rounded-full border border-[#262632] bg-[#18181F] px-3 py-1 text-xs font-medium text-[#A1A1AA]">
+        {% lucide_icon "clock" "w-3.5 h-3.5" %}
+        {{ song.duration_display }}
+      </span>
+    </div>
+
+    <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#F8F9FA]">
+      {{ song.title }}
+    </h1>
+
+    {% if song.members.all %}
+      <div class="flex flex-wrap items-center gap-2">
+        {% for member in song.members.all %}
+          <a href="{{ member.get_absolute_url }}" class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold {{ member.badge_classes }}">
+            {{ member.stage_name }}
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </header>
+
+  <!-- YouTube MV Facade (click-to-load iframe) -->
+  {% if song.youtube_embed_id %}
+    <section x-data="{ playing: false }" class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-base font-bold uppercase tracking-wider text-[#F8F9FA]">Video Musical Oficial</h2>
+        <a href="{{ song.youtube_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-medium text-[#F4A7BB] hover:text-[#FF007F]">
+          Abrir en YouTube
+          {% lucide_icon "external-link" "w-3.5 h-3.5" %}
+        </a>
+      </div>
+
+      <div class="relative aspect-video overflow-hidden rounded-2xl border border-[#262632] bg-[#18181F]">
+        <template x-if="!playing">
+          <button
+            type="button"
+            @click="playing = true"
+            class="group relative flex h-full w-full items-center justify-center focus:outline-none"
+            aria-label="Reproducir video oficial de {{ song.title }}"
+          >
+            <img
+              src="{{ song.youtube_thumbnail_url }}"
+              alt="Miniatura de {{ song.title }}"
+              loading="lazy"
+              class="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105 opacity-80 group-hover:opacity-100"
+            >
+            <div class="absolute inset-0 bg-black/35 group-hover:bg-black/20 transition"></div>
+            <span class="relative flex h-16 w-16 items-center justify-center rounded-full bg-[#FF007F] text-white shadow-[0_0_25px_rgba(255,0,127,0.45)] transition group-hover:scale-110">
+              {% lucide_icon "play" "w-7 h-7 ml-0.5" %}
+            </span>
+          </button>
+        </template>
+
+        <template x-if="playing">
+          <iframe
+            src="https://www.youtube-nocookie.com/embed/{{ song.youtube_embed_id }}?autoplay=1&rel=0"
+            title="{{ song.title }} — Video oficial"
+            class="h-full w-full border-0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        </template>
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Credits, Trivia & Lyrics -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    {% if song.credits %}
+      <section class="rounded-2xl border border-[#262632] bg-[#121216] p-6 space-y-2.5">
+        <h2 class="font-display text-sm font-bold uppercase tracking-wider text-[#F4A7BB]">Créditos</h2>
+        <p class="text-sm leading-relaxed text-[#E4E4E7] whitespace-pre-line">{{ song.credits }}</p>
+      </section>
+    {% endif %}
+
+    {% if song.trivia %}
+      <section class="rounded-2xl border border-[#262632] bg-[#121216] p-6 space-y-2.5">
+        <h2 class="font-display text-sm font-bold uppercase tracking-wider text-[#F4A7BB]">Curiosidades</h2>
+        <p class="text-sm leading-relaxed text-[#E4E4E7] whitespace-pre-line">{{ song.trivia }}</p>
+      </section>
+    {% endif %}
+  </div>
+
+  {% if song.lyrics %}
+    <section class="rounded-2xl border border-[#262632] bg-[#121216] p-6 sm:p-8 space-y-4">
+      <h2 class="font-display text-base font-bold uppercase tracking-wider text-[#F4A7BB]">Letras</h2>
+      <div class="text-sm sm:text-base leading-loose text-[#E4E4E7] whitespace-pre-line">{{ song.lyrics }}</div>
+    </section>
+  {% endif %}
+
+  <!-- Other tracks in the same album -->
+  {% if album_songs|length > 1 %}
+    <section class="pt-6 border-t border-[#262632] space-y-4">
+      <h2 class="font-display text-sm font-bold uppercase tracking-wider text-[#A1A1AA]">
+        Más pistas en {{ song.album.title }}
+      </h2>
+      <div class="flex flex-wrap gap-2.5">
+        {% for track in album_songs %}
+          <a
+            href="{{ track.get_absolute_url }}"
+            class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition {% if track.pk == song.pk %}border-[#FF007F] bg-[#FF007F]/15 text-[#F9A8D4]{% else %}border-[#262632] bg-[#121216] text-[#A1A1AA] hover:border-[#FF007F]/50 hover:text-white{% endif %}"
+          >
+            <span class="text-[#71717A]">{{ track.track_number }}.</span>
+            {{ track.title }}
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

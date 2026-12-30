@@ -97,6 +97,30 @@
     </div>
   </section>
 
+  <!-- Canciones relacionadas -->
+  {% if member_songs %}
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-sm font-bold uppercase tracking-wider text-[#F4A7BB]">Canciones destacadas</h2>
+        <a href="{% url 'media_hub:gallery_list' %}?integrante={{ member.slug }}" class="inline-flex items-center gap-1.5 text-xs font-medium text-[#F4A7BB] hover:text-[#FF007F]">
+          Ver en Galería
+          {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
+        </a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for song in member_songs %}
+          <a href="{{ song.get_absolute_url }}" class="group flex items-center justify-between gap-3 rounded-2xl border border-[#262632] bg-[#121216] p-4 transition hover:border-[#FF007F]/50">
+            <div class="min-w-0">
+              <p class="font-display text-sm font-semibold text-[#F8F9FA] truncate group-hover:text-[#F9A8D4]">{{ song.title }}</p>
+              <p class="text-xs text-[#A1A1AA] truncate">{{ song.album.title }}</p>
+            </div>
+            <span class="text-xs text-[#71717A] tabular-nums shrink-0">{{ song.duration_display }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
   <!-- Otras integrantes -->
   <section class="space-y-4">
     <h2 class="font-display text-sm font-bold uppercase tracking-wider text-[#A1A1AA]">Explorar otras integrantes</h2>

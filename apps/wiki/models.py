@@ -1,7 +1,29 @@
+from urllib.parse import parse_qs, urlparse
+
 from django.db import models
 from django.urls import reverse
 
 from apps.core.media_utils import convert_to_webp
+
+
+def extract_youtube_id(url: str) -> str:
+    """Extract a YouTube video ID from standard watch, youtu.be, shorts, or embed URLs."""
+    if not url:
+        return ""
+    raw = url.strip()
+    if len(raw) == 11 and "/" not in raw and "." not in raw:
+        return raw
+    parsed = urlparse(raw)
+    host = (parsed.hostname or "").lower()
+    if host in ("youtu.be", "www.youtu.be"):
+        return parsed.path.lstrip("/").split("/")[0]
+    if "youtube.com" in host:
+        if parsed.path == "/watch":
+            return parse_qs(parsed.query).get("v", [""])[0]
+        parts = [p for p in parsed.path.split("/") if p]
+        if len(parts) >= 2 and parts[0] in ("embed", "shorts", "live"):
+            return parts[1]
+    return ""
 
 
 class Era(models.Model):
@@ -28,6 +50,9 @@ class Era(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.year_start})"
+
+    def get_absolute_url(self) -> str:
+        return reverse("wiki:era_detail", kwargs={"slug": self.slug})
 
     def save(self, *args, **kwargs):
         if self.cover_image and not str(self.cover_image.name).lower().endswith(".webp"):
@@ -106,3 +131,113 @@ class Member(models.Model):
         if self.cover_image and not str(self.cover_image.name).lower().endswith(".webp"):
             self.cover_image = convert_to_webp(self.cover_image, max_width=1600, max_height=700)
         super().save(*args, **kwargs)
+
+
+class Album(models.Model):
+    """Álbumes, mini álbumes y sencillos de la discografía de BLACKPINK."""
+
+    class AlbumType(models.TextChoices):
+        STUDIO = "studio", "Álbum de Estudio"
+        MINI = "mini", "Mini Álbum (EP)"
+        SINGLE = "single", "Álbum Sencillo"
+        LIVE = "live", "Álbum en Vivo"
+        SOLO = "solo", "Lanzamiento Solista"
+
+    title = models.CharField("Título", max_length=160)
+    slug = models.SlugField(max_length=180, unique=True)
+    album_type = models.CharField(
+        "Tipo de lanzamiento",
+        max_length=15,
+        choices=AlbumType.choices,
+        default=AlbumType.STUDIO,
+    )
+    release_date = models.DateField("Fecha de lanzamiento", null=True, blank=True)
+    era = models.ForeignKey(
+        Era,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="albums",
+        verbose_name="Era",
+    )
+    cover_image = models.ImageField(
+        "Portada del álbum",
+        upload_to="wiki/albums/",
+        blank=True,
+        null=True,
+        help_text="Recomendado: 800×800 px (1:1). Se convierte automáticamente a WebP.",
+    )
+    description = models.TextField("Descripción", blank=True)
+
+    class Meta:
+        ordering = ["-release_date", "title"]
+        verbose_name = "Álbum"
+        verbose_name_plural = "Álbumes"
+
+    def __str__(self) -> str:
+        return self.title
+
+    def get_absolute_url(self) -> str:
+        return reverse("wiki:album_detail", kwargs={"slug": self.slug})
+
+    def save(self, *args, **kwargs):
+        if self.cover_image and not str(self.cover_image.name).lower().endswith(".webp"):
+            self.cover_image = convert_to_webp(self.cover_image, max_width=800, max_height=800)
+        super().save(*args, **kwargs)
+
+
+class Song(models.Model):
+    """Canciones pertenecientes a un álbum con letras, créditos, curiosidades y MV."""
+
+    title = models.CharField("Título", max_length=160)
+    slug = models.SlugField(max_length=180, unique=True)
+    album = models.ForeignKey(
+        Album,
+        on_delete=models.CASCADE,
+        related_name="songs",
+        verbose_name="Álbum",
+    )
+    track_number = models.PositiveSmallIntegerField("N.º de pista", default=1)
+    duration_seconds = models.PositiveIntegerField(
+        "Duración (segundos)",
+        null=True,
+        blank=True,
+        help_text="Ej. 184 para 3:04.",
+    )
+    lyrics = models.TextField("Letras / Fragmento", blank=True)
+    credits = models.TextField("Créditos (Composición / Producción)", blank=True)
+    trivia = models.TextField("Curiosidades y datos", blank=True)
+    youtube_url = models.URLField("Enlace al MV / Audio en YouTube", blank=True)
+    members = models.ManyToManyField(
+        Member,
+        blank=True,
+        related_name="songs",
+        verbose_name="Integrantes participantes",
+    )
+
+    class Meta:
+        ordering = ["album", "track_number", "title"]
+        verbose_name = "Canción"
+        verbose_name_plural = "Canciones"
+
+    def __str__(self) -> str:
+        return f"{self.title} ({self.album.title})"
+
+    def get_absolute_url(self) -> str:
+        return reverse("wiki:song_detail", kwargs={"slug": self.slug})
+
+    @property
+    def duration_display(self) -> str:
+        if not self.duration_seconds:
+            return "—"
+        minutes, seconds = divmod(self.duration_seconds, 60)
+        return f"{minutes}:{seconds:02d}"
+
+    @property
+    def youtube_embed_id(self) -> str:
+        return extract_youtube_id(self.youtube_url)
+
+    @property
+    def youtube_thumbnail_url(self) -> str:
+        vid = self.youtube_embed_id
+        return f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg" if vid else ""

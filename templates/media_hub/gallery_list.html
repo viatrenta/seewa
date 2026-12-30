@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}Galería Multimedia{% endblock %}
+
+{% block content %}
+<div
+  x-data="{
+    modalOpen: false,
+    modalItem: { title: '', caption: '', imageUrl: '', iframeUrl: '', isVideo: false, detailUrl: '', year: '' },
+    openItem(item) {
+      this.modalItem = item;
+      this.modalOpen = true;
+      document.body.classList.add('overflow-hidden');
+    },
+    closeModal() {
+      this.modalOpen = false;
+      this.modalItem = { title: '', caption: '', imageUrl: '', iframeUrl: '', isVideo: false, detailUrl: '', year: '' };
+      document.body.classList.remove('overflow-hidden');
+    }
+  }"
+  @keydown.escape.window="if (modalOpen) closeModal()"
+  class="space-y-10"
+>
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div class="space-y-2">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+        {% lucide_icon "image" "w-3.5 h-3.5" %}
+        Fotos &amp; Videos
+      </span>
+      <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#F8F9FA]">
+        Galería Multimedia
+      </h1>
+      <p class="max-w-2xl text-sm leading-relaxed text-[#A1A1AA]">
+        Explora fotos optimizadas en WebP y videos destacados de YouTube, TikTok y Vimeo con carga rápida tipo fachada.
+      </p>
+    </div>
+  </div>
+
+  <!-- HTMX Dynamic Filter Bar -->
+  <form
+    id="gallery-filters"
+    hx-get="{% url 'media_hub:gallery_list' %}"
+    hx-target="#gallery-grid-wrapper"
+    hx-swap="outerHTML"
+    hx-push-url="true"
+    hx-trigger="change"
+    hx-indicator="#gallery-loading"
+    class="rounded-2xl border border-[#262632] bg-[#121216] p-5 sm:p-6"
+  >
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+      <div>
+        <label for="filter-integrante" class="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+          Integrante
+        </label>
+        <select
+          id="filter-integrante"
+          name="integrante"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-3.5 py-2.5 text-sm text-[#F8F9FA] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        >
+          <option value="">Todas las integrantes</option>
+          {% for member in members %}
+            <option value="{{ member.slug }}" {% if active_member and active_member.pk == member.pk %}selected{% endif %}>
+              {{ member.stage_name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="filter-era" class="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+          Era
+        </label>
+        <select
+          id="filter-era"
+          name="era"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-3.5 py-2.5 text-sm text-[#F8F9FA] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        >
+          <option value="">Todas las eras</option>
+          {% for era in eras %}
+            <option value="{{ era.slug }}" {% if active_era and active_era.pk == era.pk %}selected{% endif %}>
+              {{ era.name }} ({{ era.year_start }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="filter-anio" class="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+          Año
+        </label>
+        <select
+          id="filter-anio"
+          name="anio"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-3.5 py-2.5 text-sm text-[#F8F9FA] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        >
+          <option value="">Todos los años</option>
+          {% for yr in available_years %}
+            <option value="{{ yr }}" {% if active_year == yr %}selected{% endif %}>{{ yr }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="filter-tipo" class="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+          Formato
+        </label>
+        <select
+          id="filter-tipo"
+          name="tipo"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-3.5 py-2.5 text-sm text-[#F8F9FA] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        >
+          <option value="">Fotos y Videos</option>
+          <option value="fotos" {% if active_kind == 'fotos' %}selected{% endif %}>Solo Fotos</option>
+          <option value="videos" {% if active_kind == 'videos' %}selected{% endif %}>Solo Videos</option>
+        </select>
+      </div>
+
+      <div class="flex items-center justify-between lg:justify-end gap-3">
+        <span id="gallery-loading" class="htmx-indicator inline-flex items-center gap-1.5 text-xs text-[#F4A7BB]">
+          {% lucide_icon "loader-2" "w-4 h-4 animate-spin" %}
+          Filtrando...
+        </span>
+        <a
+          href="{% url 'media_hub:gallery_list' %}"
+          class="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#262632] bg-[#0B0B0F] px-4 py-2.5 text-xs font-medium text-[#A1A1AA] transition hover:border-[#FF007F]/60 hover:text-white"
+        >
+          {% lucide_icon "x" "w-3.5 h-3.5" %}
+          Limpiar
+        </a>
+      </div>
+    </div>
+  </form>
+
+  <!-- HTMX-swappable Gallery Grid -->
+  {% include "media_hub/partials/gallery_grid.html" %}
+
+  <!-- Alpine.js Lightbox / Video Facade Modal -->
+  <div
+    x-show="modalOpen"
+    x-cloak
+    x-transition.opacity
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 sm:p-6 backdrop-blur-sm"
+    @click.self="closeModal()"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="relative w-full max-w-4xl overflow-hidden rounded-3xl border border-[#262632] bg-[#121216] shadow-2xl">
+      <div class="flex items-center justify-between gap-4 border-b border-[#262632] px-5 py-4">
+        <div class="min-w-0">
+          <h3 class="font-display text-base sm:text-lg font-bold text-[#F8F9FA] truncate" x-text="modalItem.title"></h3>
+          <p class="text-xs text-[#A1A1AA]" x-show="modalItem.year" x-text="modalItem.year"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a
+            :href="modalItem.detailUrl"
+            class="inline-flex items-center gap-1.5 rounded-full border border-[#262632] bg-[#18181F] px-3.5 py-1.5 text-xs font-medium text-[#F4A7BB] transition hover:border-[#FF007F]/60 hover:text-white"
+          >
+            Ver ficha y comentarios
+            {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
+          </a>
+          <button
+            type="button"
+            @click="closeModal()"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#262632] bg-[#18181F] text-[#A1A1AA] transition hover:text-white"
+            aria-label="Cerrar visor"
+          >
+            {% lucide_icon "x" "w-4 h-4" %}
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-[#050505] flex items-center justify-center">
+        <template x-if="modalOpen && modalItem.isVideo && modalItem.iframeUrl">
+          <div class="aspect-video w-full">
+            <iframe
+              :src="modalItem.iframeUrl"
+              :title="modalItem.title"
+              class="h-full w-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+          </div>
+        </template>
+
+        <template x-if="modalOpen && !modalItem.isVideo && modalItem.imageUrl">
+          <img
+            :src="modalItem.imageUrl"
+            :alt="modalItem.title"
+            class="max-h-[72vh] w-auto object-contain"
+          >
+        </template>
+      </div>
+
+      <div x-show="modalItem.caption" class="border-t border-[#262632] px-5 py-4">
+        <p class="text-sm leading-relaxed text-[#A1A1AA]" x-text="modalItem.caption"></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

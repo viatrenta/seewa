@@ -261,21 +261,66 @@
       <h2 class="font-display text-lg sm:text-xl font-bold uppercase tracking-wider text-[#F8F9FA]">
         Galería Multimedia
       </h2>
-      <a href="{% url 'core:gallery_placeholder' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4A7BB] transition hover:text-[#FF007F]">
+      <a href="{% url 'media_hub:gallery_list' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4A7BB] transition hover:text-[#FF007F]">
         Ver Galería Completa
         {% lucide_icon "arrow-right" "w-4 h-4" %}
       </a>
     </div>
 
-    <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-10 text-center">
-      <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#18181F] text-[#F4A7BB]">
-        {% lucide_icon "image" "w-6 h-6" %}
+    {% if gallery_preview %}
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {% for item in gallery_preview %}
+          <a
+            href="{{ item.get_absolute_url }}"
+            class="group overflow-hidden rounded-2xl border border-[#262632] bg-[#121216] transition duration-200 hover:-translate-y-0.5 hover:border-[#FF007F]/60 hover:shadow-[0_0_20px_rgba(255,0,127,0.18)]"
+          >
+            <div class="relative aspect-[4/3] w-full overflow-hidden bg-[#18181F]">
+              {% if item.display_image_url %}
+                <img
+                  src="{{ item.display_image_url }}"
+                  alt="{{ item.title }}"
+                  loading="lazy"
+                  class="h-full w-full object-cover {% if item.is_video %}object-center{% else %}object-top{% endif %} transition duration-300 group-hover:scale-105"
+                >
+              {% else %}
+                <div class="flex h-full w-full items-center justify-center text-[#F4A7BB]/60">
+                  {% if item.is_video %}
+                    {% lucide_icon "film" "w-8 h-8" %}
+                  {% else %}
+                    {% lucide_icon "image" "w-8 h-8" %}
+                  {% endif %}
+                </div>
+              {% endif %}
+              {% if item.is_video %}
+                <div class="absolute inset-0 flex items-center justify-center bg-black/25">
+                  <span class="flex h-10 w-10 items-center justify-center rounded-full bg-[#FF007F] text-white shadow-[0_0_16px_rgba(255,0,127,0.45)]">
+                    {% lucide_icon "play" "w-4 h-4 ml-0.5" %}
+                  </span>
+                </div>
+              {% endif %}
+            </div>
+            <div class="p-4">
+              <h3 class="font-display text-sm font-semibold text-[#F8F9FA] line-clamp-1 group-hover:text-[#F9A8D4] transition">
+                {{ item.title }}
+              </h3>
+              <p class="mt-1 text-xs text-[#A1A1AA]">
+                {% if item.year %}{{ item.year }}{% endif %}{% if item.year and item.era %} · {% endif %}{% if item.era %}{{ item.era.name }}{% endif %}
+              </p>
+            </div>
+          </a>
+        {% endfor %}
       </div>
-      <h3 class="font-display text-base font-semibold text-[#F8F9FA]">Galería filtrable lista en Fase 3</h3>
-      <p class="mt-1 max-w-md text-sm text-[#A1A1AA]">
-        Fotos optimizadas en WebP y videos con carga rápida tipo fachada filtrables por integrante, año y era.
-      </p>
-    </div>
+    {% else %}
+      <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-10 text-center">
+        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#18181F] text-[#F4A7BB]">
+          {% lucide_icon "image" "w-6 h-6" %}
+        </div>
+        <h3 class="font-display text-base font-semibold text-[#F8F9FA]">Aún no hay fotos o videos en la galería</h3>
+        <p class="mt-1 max-w-md text-sm text-[#A1A1AA]">
+          Agrega fotos en WebP o videos desde el panel Backstage para mostrarlos aquí.
+        </p>
+      </div>
+    {% endif %}
   </section>
 </div>
 {% endblock %}

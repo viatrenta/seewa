@@ -9,17 +9,7 @@ urlpatterns = [
     path("buscar/", views.search_view, name="search"),
     path("privacidad/", views.privacy_view, name="privacy"),
     path("terminos/", views.terms_view, name="terms"),
-    # Secciones planificadas para Fases 3-4 (evita enlaces rotos)
-    path(
-        "galeria/",
-        views.coming_soon_view,
-        {
-            "section_title": "Galería Multimedia",
-            "section_description": "Colección filtrable de fotos en WebP y videos destacados por integrante, año y era.",
-            "phase_label": "Fase 3",
-        },
-        name="gallery_placeholder",
-    ),
+    # Sección planificada para Fase 4 (evita enlaces rotos)
     path(
         "comunidad/",
         views.coming_soon_view,

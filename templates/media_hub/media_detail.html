@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% load icons community_tags %}
+
+{% block title %}{{ item.title }} · Galería{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-12">
+  <div>
+    <a href="{% url 'media_hub:gallery_list' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4A7BB] transition hover:text-[#FF007F]">
+      {% lucide_icon "arrow-left" "w-4 h-4" %}
+      Volver a la Galería
+    </a>
+  </div>
+
+  <article class="space-y-6">
+    <header class="space-y-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-flex items-center gap-1 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+          {% if item.is_video %}
+            {% lucide_icon "film" "w-3.5 h-3.5" %}
+            {{ item.get_embed_provider_display|default:"Video" }}
+          {% else %}
+            {% lucide_icon "image" "w-3.5 h-3.5" %}
+            Fotografía
+          {% endif %}
+        </span>
+        {% if item.year %}
+          <span class="inline-flex items-center rounded-full border border-[#262632] bg-[#18181F] px-2.5 py-0.5 text-xs font-medium text-[#A1A1AA]">
+            {{ item.year }}
+          </span>
+        {% endif %}
+        {% if item.era %}
+          <a href="{{ item.era.get_absolute_url }}" class="inline-flex items-center rounded-full border border-[#262632] bg-[#18181F] px-2.5 py-0.5 text-xs font-medium text-[#F4A7BB] hover:border-[#FF007F]/50">
+            {{ item.era.name }}
+          </a>
+        {% endif %}
+        {% for member in item.members.all %}
+          <a href="{{ member.get_absolute_url }}" class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold {{ member.badge_classes }}">
+            {{ member.stage_name }}
+          </a>
+        {% endfor %}
+      </div>
+
+      <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F8F9FA]">
+        {{ item.title }}
+      </h1>
+    </header>
+
+    <!-- Media Viewer (Video Facade or Full Image) -->
+    {% if item.is_video %}
+      <div x-data="{ playing: false }" class="relative aspect-video overflow-hidden rounded-3xl border border-[#262632] bg-[#18181F]">
+        <template x-if="!playing">
+          <button
+            type="button"
+            @click="playing = true"
+            class="group relative flex h-full w-full items-center justify-center focus:outline-none"
+            aria-label="Reproducir {{ item.title }}"
+          >
+            {% if item.display_image_url %}
+              <img
+                src="{{ item.display_image_url }}"
+                alt="{{ item.title }}"
+                class="h-full w-full object-cover object-center opacity-85 transition duration-300 group-hover:scale-105 group-hover:opacity-100"
+              >
+            {% endif %}
+            <div class="absolute inset-0 bg-black/30 group-hover:bg-black/15 transition"></div>
+            <span class="relative flex h-16 w-16 items-center justify-center rounded-full bg-[#FF007F] text-white shadow-[0_0_25px_rgba(255,0,127,0.45)] transition group-hover:scale-110">
+              {% lucide_icon "play" "w-7 h-7 ml-0.5" %}
+            </span>
+          </button>
+        </template>
+
+        <template x-if="playing && '{{ item.embed_iframe_url|escapejs }}'">
+          <iframe
+            src="{{ item.embed_iframe_url }}"
+            title="{{ item.title }}"
+            class="h-full w-full border-0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        </template>
+      </div>
+    {% else %}
+      <div class="overflow-hidden rounded-3xl border border-[#262632] bg-[#0B0B0F] flex items-center justify-center">
+        {% if item.display_image_url %}
+          <img
+            src="{{ item.display_image_url }}"
+            alt="{{ item.title }}"
+            class="max-h-[75vh] w-auto object-contain"
+          >
+        {% else %}
+          <div class="flex h-64 w-full items-center justify-center text-[#F4A7BB]/60">
+            {% lucide_icon "image-off" "w-12 h-12" %}
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if item.caption %}
+      <p class="text-sm sm:text-base leading-relaxed text-[#E4E4E7]">{{ item.caption }}</p>
+    {% endif %}
+  </article>
+
+  <!-- HTMX Comments -->
+  {% render_comments item %}
+
+  <!-- Related Gallery Items -->
+  {% if related_items %}
+    <section class="pt-6 border-t border-[#262632] space-y-5">
+      <h2 class="font-display text-base font-bold uppercase tracking-wider text-[#F8F9FA]">Más en la Galería</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {% for rel in related_items %}
+          <a href="{{ rel.get_absolute_url }}" class="group overflow-hidden rounded-2xl border border-[#262632] bg-[#121216] transition hover:border-[#FF007F]/60">
+            <div class="aspect-[4/3] w-full overflow-hidden bg-[#18181F]">
+              {% if rel.display_image_url %}
+                <img src="{{ rel.display_image_url }}" alt="{{ rel.title }}" loading="lazy" class="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105">
+              {% else %}
+                <div class="flex h-full w-full items-center justify-center text-[#F4A7BB]/60">
+                  {% lucide_icon "image" "w-6 h-6" %}
+                </div>
+              {% endif %}
+            </div>
+            <p class="p-3 font-display text-xs font-semibold text-[#F8F9FA] line-clamp-1 group-hover:text-[#F9A8D4]">
+              {{ rel.title }}
+            </p>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
