@@ -15,10 +15,10 @@ RUN ARCH=$([ "$TARGETARCH" = "arm64" ] && echo "arm64" || echo "x64") \
 
 COPY templates/ ./templates/
 COPY apps/ ./apps/
-COPY static/src/ ./static/src/
+COPY assets/ ./assets/
 
 RUN mkdir -p static/css \
-    && tailwindcss -i ./static/src/input.css -o ./static/css/output.css --minify
+    && tailwindcss -i ./assets/css/input.css -o ./static/css/output.css --minify
 
 # ==============================================================================
 # Stage 2: Imagen de Producción Python / Django + Gunicorn + WhiteNoise

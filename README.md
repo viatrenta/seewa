@@ -25,7 +25,7 @@ Sitio web comunidad (fandom) de **BLACKPINK** construido con **Django + PostgreS
 
 3. Compila Tailwind CSS (usando Tailwind Standalone CLI en `.venv/Scripts/tailwindcss.exe`):
    ```bash
-   tailwindcss -i static/src/input.css -o static/css/output.css --minify
+   tailwindcss -i assets/css/input.css -o static/css/output.css --minify
    ```
 
 4. Aplica migraciones, siembra integrantes/eras iniciales y crea tu superusuario:
