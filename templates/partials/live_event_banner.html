@@ -1,0 +1,55 @@
+{% load icons %}
+{% if ACTIVE_LIVE_EVENT %}
+  <div
+    x-data="{
+      targetMs: new Date('{{ ACTIVE_LIVE_EVENT.starts_at|date:'c' }}').getTime(),
+      nowMs: Date.now(),
+      timer: null,
+      init() {
+        this.timer = setInterval(() => { this.nowMs = Date.now(); }, 1000);
+      },
+      destroy() {
+        if (this.timer) clearInterval(this.timer);
+      },
+      get diff() { return Math.max(0, this.targetMs - this.nowMs); },
+      get isLive() { return this.diff === 0; },
+      get countdownText() {
+        const s = Math.floor(this.diff / 1000);
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const sec = s % 60;
+        const pad = n => String(n).padStart(2, '0');
+        return d > 0 ? `${d}d ${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(h)}:${pad(m)}:${pad(sec)}`;
+      }
+    }"
+    class="rounded-2xl border border-[#FF007F]/40 bg-gradient-to-r from-[#1A0814] via-[#121216] to-[#1A0814] px-4 py-3 sm:px-6"
+  >
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-[#FF007F]/20 border border-[#FF007F]/50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#F9A8D4] shrink-0">
+          <span class="h-2 w-2 rounded-full bg-[#FF007F] animate-pulse"></span>
+          <span x-text="isLive ? 'EN VIVO' : '{{ ACTIVE_LIVE_EVENT.get_event_type_display|escapejs }}'"></span>
+        </span>
+        <span class="font-display text-sm font-semibold text-[#F8F9FA] truncate">
+          {{ ACTIVE_LIVE_EVENT.title }}
+        </span>
+      </div>
+
+      <div class="flex items-center gap-4 shrink-0">
+        <span
+          x-show="!isLive"
+          x-text="countdownText"
+          class="font-display text-sm font-bold tracking-wider text-[#F4A7BB] tabular-nums"
+        ></span>
+        <a
+          href="{{ ACTIVE_LIVE_EVENT.get_absolute_url }}"
+          class="inline-flex items-center gap-1.5 rounded-full bg-[#FF007F] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#E60073]"
+        >
+          {{ ACTIVE_LIVE_EVENT.banner_cta_text }}
+          {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
+        </a>
+      </div>
+    </div>
+  </div>
+{% endif %}

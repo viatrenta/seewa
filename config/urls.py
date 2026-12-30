@@ -15,6 +15,7 @@ urlpatterns = [
     path("wiki/", include("apps.wiki.urls")),
     path("galeria/", include("apps.media_hub.urls")),
     path("comunidad/", include("apps.community.urls")),
+    path("comunidad/", include("apps.engagement.urls")),
     path("", include("apps.editorial.urls")),
     path("", include("apps.core.urls")),
 ]

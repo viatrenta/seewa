@@ -1,0 +1,16 @@
+{% load icons %}
+<div id="comments-section" class="space-y-4">
+  {% if comments %}
+    {% for comment in comments %}
+      {% include "community/partials/comment_item.html" with comment=comment is_reply=False %}
+    {% endfor %}
+  {% else %}
+    <div class="rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-10 text-center">
+      <div class="mb-2 mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#18181F] text-[#F4A7BB]">
+        {% lucide_icon "message-circle" "w-5 h-5" %}
+      </div>
+      <p class="text-sm font-medium text-[#F8F9FA]">El hilo en vivo está listo</p>
+      <p class="mt-1 text-xs text-[#A1A1AA]">Sé la primera persona en reaccionar a este evento.</p>
+    </div>
+  {% endif %}
+</div>

@@ -1,0 +1,120 @@
+{% load icons %}
+<div
+  id="matchup-{{ m.matchup.id }}"
+  class="rounded-2xl border border-[#262632] bg-[#121216] p-5 space-y-4 [.htmx-request_&]:opacity-60 transition-opacity duration-150"
+>
+  <div class="flex items-center justify-between text-xs text-[#A1A1AA]">
+    <span class="font-semibold uppercase tracking-wider text-[#F4A7BB]">Llave #{{ m.matchup.match_order }}</span>
+    <span>{{ m.total_votes }} voto{{ m.total_votes|pluralize:"s" }}</span>
+  </div>
+
+  <div class="space-y-2.5">
+    <!-- Song A -->
+    {% if user.is_authenticated and m.is_open and not m.user_song_id %}
+      <form
+        hx-post="{% url 'engagement:matchup_vote' m.matchup.id %}"
+        hx-target="#matchup-{{ m.matchup.id }}"
+        hx-swap="outerHTML"
+        hx-disabled-elt="find button"
+      >
+        {% csrf_token %}
+        <input type="hidden" name="song_id" value="{{ m.matchup.song_a.id }}">
+        <button
+          type="submit"
+          class="group flex w-full items-center justify-between gap-3 rounded-xl border border-[#262632] bg-[#0B0B0F] px-4 py-3 text-left transition hover:border-[#FF007F]/70 hover:bg-[#18181F] disabled:opacity-50"
+        >
+          <div class="min-w-0">
+            <p class="font-display text-sm font-semibold text-[#F8F9FA] line-clamp-1 group-hover:text-[#F9A8D4]">
+              {{ m.matchup.song_a.title }}
+            </p>
+            <p class="text-[11px] text-[#71717A] line-clamp-1">{{ m.matchup.song_a.album.title }}</p>
+          </div>
+          <span class="shrink-0 rounded-full border border-[#FF007F]/40 bg-[#FF007F]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#F4A7BB]">
+            Votar
+          </span>
+        </button>
+      </form>
+    {% else %}
+      <div class="relative overflow-hidden rounded-xl border {% if m.matchup.winner_id == m.matchup.song_a_id or m.user_song_id == m.matchup.song_a_id %}border-[#FF007F]/60 bg-[#FF007F]/10{% else %}border-[#262632] bg-[#0B0B0F]{% endif %} px-4 py-3">
+        <div
+          class="pointer-events-none absolute inset-y-0 left-0 {% if m.matchup.winner_id == m.matchup.song_a_id or m.user_song_id == m.matchup.song_a_id %}bg-[#FF007F]/25{% else %}bg-[#F4A7BB]/15{% endif %} transition-all duration-300"
+          style="width: {{ m.pct_a }}%;"
+        ></div>
+        <div class="relative flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="flex items-center gap-1.5 font-display text-sm font-semibold text-[#F8F9FA] line-clamp-1">
+              {% if m.matchup.winner_id == m.matchup.song_a_id %}
+                {% lucide_icon "trophy" "w-3.5 h-3.5 shrink-0 text-[#FACC15]" %}
+              {% elif m.user_song_id == m.matchup.song_a_id %}
+                {% lucide_icon "check" "w-3.5 h-3.5 shrink-0 text-[#FF007F]" %}
+              {% endif %}
+              <span class="truncate">{{ m.matchup.song_a.title }}</span>
+            </p>
+            <p class="text-[11px] text-[#A1A1AA] line-clamp-1">{{ m.matchup.song_a.album.title }}</p>
+          </div>
+          <span class="shrink-0 text-xs font-bold tabular-nums text-[#F8F9FA]">{{ m.pct_a }}%</span>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="flex items-center justify-center">
+      <span class="rounded-full border border-[#262632] bg-[#18181F] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#A1A1AA]">
+        VS
+      </span>
+    </div>
+
+    <!-- Song B -->
+    {% if user.is_authenticated and m.is_open and not m.user_song_id %}
+      <form
+        hx-post="{% url 'engagement:matchup_vote' m.matchup.id %}"
+        hx-target="#matchup-{{ m.matchup.id }}"
+        hx-swap="outerHTML"
+        hx-disabled-elt="find button"
+      >
+        {% csrf_token %}
+        <input type="hidden" name="song_id" value="{{ m.matchup.song_b.id }}">
+        <button
+          type="submit"
+          class="group flex w-full items-center justify-between gap-3 rounded-xl border border-[#262632] bg-[#0B0B0F] px-4 py-3 text-left transition hover:border-[#FF007F]/70 hover:bg-[#18181F] disabled:opacity-50"
+        >
+          <div class="min-w-0">
+            <p class="font-display text-sm font-semibold text-[#F8F9FA] line-clamp-1 group-hover:text-[#F9A8D4]">
+              {{ m.matchup.song_b.title }}
+            </p>
+            <p class="text-[11px] text-[#71717A] line-clamp-1">{{ m.matchup.song_b.album.title }}</p>
+          </div>
+          <span class="shrink-0 rounded-full border border-[#FF007F]/40 bg-[#FF007F]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#F4A7BB]">
+            Votar
+          </span>
+        </button>
+      </form>
+    {% else %}
+      <div class="relative overflow-hidden rounded-xl border {% if m.matchup.winner_id == m.matchup.song_b_id or m.user_song_id == m.matchup.song_b_id %}border-[#FF007F]/60 bg-[#FF007F]/10{% else %}border-[#262632] bg-[#0B0B0F]{% endif %} px-4 py-3">
+        <div
+          class="pointer-events-none absolute inset-y-0 left-0 {% if m.matchup.winner_id == m.matchup.song_b_id or m.user_song_id == m.matchup.song_b_id %}bg-[#FF007F]/25{% else %}bg-[#F4A7BB]/15{% endif %} transition-all duration-300"
+          style="width: {{ m.pct_b }}%;"
+        ></div>
+        <div class="relative flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="flex items-center gap-1.5 font-display text-sm font-semibold text-[#F8F9FA] line-clamp-1">
+              {% if m.matchup.winner_id == m.matchup.song_b_id %}
+                {% lucide_icon "trophy" "w-3.5 h-3.5 shrink-0 text-[#FACC15]" %}
+              {% elif m.user_song_id == m.matchup.song_b_id %}
+                {% lucide_icon "check" "w-3.5 h-3.5 shrink-0 text-[#FF007F]" %}
+              {% endif %}
+              <span class="truncate">{{ m.matchup.song_b.title }}</span>
+            </p>
+            <p class="text-[11px] text-[#A1A1AA] line-clamp-1">{{ m.matchup.song_b.album.title }}</p>
+          </div>
+          <span class="shrink-0 text-xs font-bold tabular-nums text-[#F8F9FA]">{{ m.pct_b }}%</span>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if not user.is_authenticated and m.is_open %}
+    <p class="text-center text-xs text-[#A1A1AA]">
+      <a href="{% url 'account_login' %}?next={{ request.path }}" class="font-medium text-[#F4A7BB] hover:text-[#FF007F]">Inicia sesión</a> para votar en esta llave.
+    </p>
+  {% endif %}
+</div>

@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}Comunidad{% endblock %}
+
+{% block content %}
+<div class="space-y-14 md:space-y-16">
+  <!-- Header -->
+  <header class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div class="space-y-2">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+        {% lucide_icon "sparkles" "w-3.5 h-3.5" %}
+        Zona Interactiva BLINK
+      </span>
+      <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#F8F9FA]">
+        Comunidad
+      </h1>
+      <p class="max-w-2xl text-sm leading-relaxed text-[#A1A1AA]">
+        Participa en encuestas en tiempo real, torneos comunitarios de canciones por rondas, trivias con insignias coleccionables y eventos en vivo.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <a href="{% url 'engagement:poll_list' %}" class="rounded-full border border-[#262632] bg-[#121216] px-4 py-2 text-xs font-medium text-[#F8F9FA] transition hover:border-[#FF007F]/60 hover:text-[#F9A8D4]">
+        Encuestas
+      </a>
+      <a href="{% url 'engagement:tournament_list' %}" class="rounded-full border border-[#262632] bg-[#121216] px-4 py-2 text-xs font-medium text-[#F8F9FA] transition hover:border-[#FF007F]/60 hover:text-[#F9A8D4]">
+        Torneos
+      </a>
+      <a href="{% url 'engagement:quiz_list' %}" class="rounded-full border border-[#262632] bg-[#121216] px-4 py-2 text-xs font-medium text-[#F8F9FA] transition hover:border-[#FF007F]/60 hover:text-[#F9A8D4]">
+        Trivias
+      </a>
+    </div>
+  </header>
+
+  <!-- Active Live Events (conditional) -->
+  {% if live_events %}
+    <section class="space-y-4">
+      <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[#F8F9FA] flex items-center gap-2">
+        {% lucide_icon "radio" "w-5 h-5 text-[#FF007F]" %}
+        Eventos en Vivo
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {% for ev in live_events %}
+          <a href="{{ ev.get_absolute_url }}" class="group rounded-2xl border border-[#FF007F]/40 bg-[#121216] p-6 space-y-3 transition hover:border-[#FF007F] hover:shadow-[0_0_20px_rgba(255,0,127,0.18)]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-[#FF007F]/15 border border-[#FF007F]/40 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#F9A8D4]">
+                <span class="h-2 w-2 rounded-full bg-[#FF007F] animate-pulse"></span>
+                {% if ev.is_live_now %}En vivo ahora{% else %}{{ ev.get_event_type_display }}{% endif %}
+              </span>
+              <time class="text-xs text-[#A1A1AA]">{{ ev.starts_at|date:"d M Y · H:i" }} UTC</time>
+            </div>
+            <h3 class="font-display text-lg font-bold text-[#F8F9FA] group-hover:text-[#F9A8D4]">{{ ev.title }}</h3>
+            {% if ev.description %}
+              <p class="text-sm text-[#A1A1AA] line-clamp-2">{{ ev.description }}</p>
+            {% endif %}
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F4A7BB] group-hover:text-[#FF007F]">
+              {{ ev.banner_cta_text }}
+              {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
+            </span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Torneos de Canciones -->
+  <section class="space-y-6">
+    <div class="flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        {% lucide_icon "trophy" "w-5 h-5 text-[#F4A7BB]" %}
+        <h2 class="font-display text-lg sm:text-xl font-bold uppercase tracking-wider text-[#F8F9FA]">
+          Torneos de Canciones
+        </h2>
+      </div>
+      <a href="{% url 'engagement:tournament_list' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4A7BB] hover:text-[#FF007F]">
+        Ver todos
+        {% lucide_icon "arrow-right" "w-4 h-4" %}
+      </a>
+    </div>
+
+    {% if tournaments %}
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+        {% for t in tournaments %}
+          <a
+            href="{{ t.get_absolute_url }}"
+            class="group flex flex-col justify-between rounded-2xl border border-[#262632] bg-[#121216] p-6 space-y-4 transition duration-200 hover:-translate-y-0.5 hover:border-[#FF007F]/60 hover:shadow-[0_0_20px_rgba(255,0,127,0.18)]"
+          >
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+                  {{ t.get_status_display }}
+                </span>
+                <span class="text-xs text-[#A1A1AA]">{{ t.size }} canciones</span>
+              </div>
+              <h3 class="font-display text-lg font-bold text-[#F8F9FA] group-hover:text-[#F9A8D4] transition">
+                {{ t.title }}
+              </h3>
+              {% if t.description %}
+                <p class="text-sm text-[#A1A1AA] line-clamp-2">{{ t.description }}</p>
+              {% endif %}
+            </div>
+
+            <div class="pt-3 border-t border-[#262632]/70 flex items-center justify-between text-xs">
+              {% if t.champion_song %}
+                <span class="inline-flex items-center gap-1.5 font-semibold text-[#FACC15]">
+                  {% lucide_icon "trophy" "w-3.5 h-3.5" %}
+                  Ganadora: {{ t.champion_song.title }}
+                </span>
+              {% else %}
+                <span class="text-[#A1A1AA]">Votación comunitaria por rondas</span>
+              {% endif %}
+              <span class="inline-flex items-center gap-1 font-medium text-[#F4A7BB] group-hover:text-[#FF007F]">
+                Participar
+                {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
+              </span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-10 text-center text-sm text-[#A1A1AA]">
+        Pronto abriremos el próximo torneo comunitario de canciones.
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Encuestas Activas -->
+  <section class="space-y-6">
+    <div class="flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        {% lucide_icon "bar-chart" "w-5 h-5 text-[#F4A7BB]" %}
+        <h2 class="font-display text-lg sm:text-xl font-bold uppercase tracking-wider text-[#F8F9FA]">
+          Encuestas Activas
+        </h2>
+      </div>
+      <a href="{% url 'engagement:poll_list' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4A7BB] hover:text-[#FF007F]">
+        Ver historial
+        {% lucide_icon "arrow-right" "w-4 h-4" %}
+      </a>
+    </div>
+
+    {% if poll_states %}
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+        {% for state in poll_states %}
+          {% include "engagement/partials/poll_card.html" with state=state %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-10 text-center text-sm text-[#A1A1AA]">
+        No hay encuestas activas en este momento.
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Trivias y Quizzes -->
+  <section class="space-y-6">
+    <div class="flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        {% lucide_icon "zap" "w-5 h-5 text-[#F4A7BB]" %}
+        <h2 class="font-display text-lg sm:text-xl font-bold uppercase tracking-wider text-[#F8F9FA]">
+          Trivias &amp; Quizzes
+        </h2>
+      </div>
+      <a href="{% url 'engagement:quiz_list' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4A7BB] hover:text-[#FF007F]">
+        Ver todas
+        {% lucide_icon "arrow-right" "w-4 h-4" %}
+      </a>
+    </div>
+
+    {% if quizzes %}
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+        {% for quiz in quizzes %}
+          <a
+            href="{{ quiz.get_absolute_url }}"
+            class="group flex flex-col justify-between rounded-2xl border border-[#262632] bg-[#121216] p-6 space-y-4 transition duration-200 hover:-translate-y-0.5 hover:border-[#FF007F]/60 hover:shadow-[0_0_20px_rgba(255,0,127,0.18)]"
+          >
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+                  {{ quiz.get_difficulty_display }}
+                </span>
+                <span class="text-xs font-semibold text-[#FACC15]">+{{ quiz.points_reward }} pts</span>
+              </div>
+              <h3 class="font-display text-lg font-bold text-[#F8F9FA] group-hover:text-[#F9A8D4]">{{ quiz.title }}</h3>
+              {% if quiz.description %}
+                <p class="text-sm text-[#A1A1AA] line-clamp-2">{{ quiz.description }}</p>
+              {% endif %}
+            </div>
+
+            <div class="pt-3 border-t border-[#262632]/70 flex items-center justify-between text-xs text-[#A1A1AA]">
+              <span>{{ quiz.questions_count }} preguntas{% if quiz.badge %} · Insignia{% endif %}</span>
+              <span class="inline-flex items-center gap-1 font-medium text-[#F4A7BB] group-hover:text-[#FF007F]">
+                Jugar
+                {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
+              </span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-10 text-center text-sm text-[#A1A1AA]">
+        Aún no hay trivias disponibles.
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

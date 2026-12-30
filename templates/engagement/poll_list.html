@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}Encuestas · Comunidad{% endblock %}
+
+{% block content %}
+<div class="space-y-10">
+  <div class="space-y-2">
+    <a href="{% url 'engagement:hub' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4A7BB] hover:text-[#FF007F]">
+      {% lucide_icon "arrow-left" "w-4 h-4" %}
+      Volver a Comunidad
+    </a>
+    <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#F8F9FA]">
+      Encuestas de la Comunidad
+    </h1>
+    <p class="max-w-2xl text-sm text-[#A1A1AA]">
+      Vota en tiempo real y consulta los resultados históricos de la comunidad BLINK.
+    </p>
+  </div>
+
+  {% if poll_states %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+      {% for state in poll_states %}
+        {% include "engagement/partials/poll_card.html" with state=state %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-14 text-center text-sm text-[#A1A1AA]">
+      Aún no hay encuestas registradas.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

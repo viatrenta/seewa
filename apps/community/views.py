@@ -7,7 +7,7 @@ from django.http import HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .models import Comment, CommentReport
+from .models import Comment, CommentReport, LiveEvent
 
 # Models allowed to receive comments
 ALLOWED_COMMENT_MODELS = {
@@ -132,7 +132,12 @@ def comment_create_view(request):
 
     if getattr(request, "htmx", False):
         ctx = build_comments_context(request, content_type, object_id)
-        response = render(request, "community/partials/comments_section.html", ctx)
+        template_name = (
+            "community/partials/live_event_feed.html"
+            if request.POST.get("live_mode") == "1"
+            else "community/partials/comments_section.html"
+        )
+        response = render(request, template_name, ctx)
         return _hx_toast(response, "Comentario publicado.", "success")
 
     return redirect(target_obj.get_absolute_url())
@@ -186,6 +191,35 @@ def comment_report_view(request, pk: int):
     return redirect(request.META.get("HTTP_REFERER", "/"))
 
 
+def live_event_detail_view(request, slug: str):
+    event = get_object_or_404(LiveEvent, slug=slug)
+    content_type = ContentType.objects.get_for_model(LiveEvent)
+    comments_ctx = build_comments_context(request, content_type, event.pk)
+    return render(
+        request,
+        "community/live_event_detail.html",
+        {
+            "event": event,
+            **comments_ctx,
+        },
+    )
+
+
+def live_event_feed_view(request, slug: str):
+    """Lightweight HTMX polling endpoint (every 12s) returning only the live comments list."""
+    event = get_object_or_404(LiveEvent, slug=slug)
+    content_type = ContentType.objects.get_for_model(LiveEvent)
+    comments_ctx = build_comments_context(request, content_type, event.pk)
+    return render(
+        request,
+        "community/partials/live_event_feed.html",
+        {
+            "event": event,
+            **comments_ctx,
+        },
+    )
+
+
 @login_required
 @require_POST
 def comment_delete_view(request, pk: int):
@@ -205,3 +239,32 @@ def comment_delete_view(request, pk: int):
         return _hx_toast(response, "Comentario eliminado.", "info")
 
     return redirect(request.META.get("HTTP_REFERER", "/"))
+
+
+def live_event_detail_view(request, slug: str):
+    event = get_object_or_404(LiveEvent, slug=slug)
+    content_type = ContentType.objects.get_for_model(LiveEvent)
+    comments_ctx = build_comments_context(request, content_type, event.pk)
+    return render(
+        request,
+        "community/live_event_detail.html",
+        {
+            "event": event,
+            **comments_ctx,
+        },
+    )
+
+
+def live_event_feed_view(request, slug: str):
+    """Lightweight HTMX polling endpoint (every 12s) returning only the live comments list."""
+    event = get_object_or_404(LiveEvent, slug=slug)
+    content_type = ContentType.objects.get_for_model(LiveEvent)
+    comments_ctx = build_comments_context(request, content_type, event.pk)
+    return render(
+        request,
+        "community/partials/live_event_feed.html",
+        {
+            "event": event,
+            **comments_ctx,
+        },
+    )

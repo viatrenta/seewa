@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}{{ tournament.title }} · Torneos{% endblock %}
+
+{% block content %}
+<div class="space-y-12">
+  <div class="space-y-3">
+    <a href="{% url 'engagement:tournament_list' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4A7BB] hover:text-[#FF007F]">
+      {% lucide_icon "arrow-left" "w-4 h-4" %}
+      Volver a Torneos
+    </a>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <span class="inline-flex items-center gap-1 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+        {% lucide_icon "trophy" "w-3.5 h-3.5" %}
+        {{ tournament.get_status_display }}
+      </span>
+      <span class="inline-flex items-center rounded-full border border-[#262632] bg-[#18181F] px-3 py-1 text-xs text-[#A1A1AA]">
+        Formato: {{ tournament.size }} canciones
+      </span>
+    </div>
+
+    <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#F8F9FA]">
+      {{ tournament.title }}
+    </h1>
+    {% if tournament.description %}
+      <p class="max-w-2xl text-sm sm:text-base leading-relaxed text-[#A1A1AA]">{{ tournament.description }}</p>
+    {% endif %}
+  </div>
+
+  <!-- Champion banner if finished -->
+  {% if tournament.champion_song %}
+    <section class="rounded-3xl border border-[#FACC15]/40 bg-gradient-to-r from-[#121216] via-[#1D160A] to-[#121216] p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/15 text-[#FACC15]">
+          {% lucide_icon "trophy" "w-7 h-7" %}
+        </div>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-[#FACC15]">Canción Campeona del Torneo</p>
+          <h2 class="font-display text-2xl font-bold text-[#F8F9FA]">{{ tournament.champion_song.title }}</h2>
+          <p class="text-xs text-[#A1A1AA]">{{ tournament.champion_song.album.title }}</p>
+        </div>
+      </div>
+      <a href="{{ tournament.champion_song.get_absolute_url }}" class="inline-flex items-center gap-1.5 rounded-full border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-2 text-xs font-semibold text-[#FDE047] hover:bg-[#FACC15]/20">
+        Ver ficha en Wiki
+        {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
+      </a>
+    </section>
+  {% endif %}
+
+  <!-- Rounds & Matchups -->
+  {% for rdata in rounds_data %}
+    <section class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#262632] pb-3">
+        <div class="flex items-center gap-3">
+          <span class="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF007F]/15 font-display text-xs font-bold text-[#F4A7BB]">
+            R{{ rdata.round.round_number }}
+          </span>
+          <h2 class="font-display text-lg sm:text-xl font-bold text-[#F8F9FA]">{{ rdata.round.name }}</h2>
+          {% if rdata.round.is_voting_open %}
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+              Votación abierta
+            </span>
+          {% else %}
+            <span class="inline-flex items-center rounded-full border border-[#262632] bg-[#18181F] px-2.5 py-0.5 text-[11px] font-medium text-[#A1A1AA]">
+              Cerrada
+            </span>
+          {% endif %}
+        </div>
+
+        {% if rdata.round.ends_at %}
+          <span class="text-xs text-[#A1A1AA]">
+            Cierra: {{ rdata.round.ends_at|date:"d M Y · H:i" }} UTC
+          </span>
+        {% endif %}
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {% for m in rdata.matchups %}
+          {% include "engagement/partials/matchup_card.html" with m=m %}
+        {% endfor %}
+      </div>
+    </section>
+  {% empty %}
+    <div class="rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-12 text-center text-sm text-[#A1A1AA]">
+      Este torneo aún no tiene rondas configuradas.
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -2,6 +2,8 @@ from django.shortcuts import render
 
 from apps.core.search import run_global_search
 from apps.editorial.models import BlogPost, NewsArticle, PublicationStatus
+from apps.engagement.models import Poll
+from apps.engagement.views import build_poll_state
 from apps.media_hub.models import MediaItem
 from apps.wiki.models import Member
 
@@ -63,6 +65,12 @@ def home_view(request):
         MediaItem.objects.select_related("era").prefetch_related("members")[:4]
     )
 
+    featured_poll = (
+        Poll.objects.filter(is_active=True, is_featured_home=True).first()
+        or Poll.objects.filter(is_active=True).first()
+    )
+    featured_poll_state = build_poll_state(featured_poll, request.user) if featured_poll else None
+
     return render(
         request,
         "core/home.html",
@@ -71,6 +79,7 @@ def home_view(request):
             "hero_article": hero_article,
             "community_highlights": community_highlights,
             "gallery_preview": gallery_preview,
+            "featured_poll_state": featured_poll_state,
         },
     )
 

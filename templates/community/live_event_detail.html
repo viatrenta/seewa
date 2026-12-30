@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}{{ event.title }} · Evento en Vivo{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-10">
+  <div>
+    <a href="{% url 'engagement:hub' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4A7BB] hover:text-[#FF007F]">
+      {% lucide_icon "arrow-left" "w-4 h-4" %}
+      Volver a Comunidad
+    </a>
+  </div>
+
+  <!-- Live Event Hero Card with Alpine.js Countdown -->
+  <section
+    x-data="{
+      targetMs: new Date('{{ event.starts_at|date:'c' }}').getTime(),
+      nowMs: Date.now(),
+      init() { setInterval(() => { this.nowMs = Date.now(); }, 1000); },
+      get diff() { return Math.max(0, this.targetMs - this.nowMs); },
+      get isLive() { return this.diff === 0; },
+      get parts() {
+        const s = Math.floor(this.diff / 1000);
+        return {
+          d: Math.floor(s / 86400),
+          h: String(Math.floor((s % 86400) / 3600)).padStart(2, '0'),
+          m: String(Math.floor((s % 3600) / 60)).padStart(2, '0'),
+          s: String(s % 60).padStart(2, '0'),
+        };
+      }
+    }"
+    class="rounded-3xl border border-[#FF007F]/40 bg-[#121216] p-6 sm:p-10 space-y-6 shadow-[0_0_25px_rgba(255,0,127,0.18)]"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-[#FF007F]/50 bg-[#FF007F]/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#F9A8D4]">
+        <span class="h-2 w-2 rounded-full bg-[#FF007F] animate-pulse"></span>
+        <span x-text="isLive ? 'Evento en curso' : '{{ event.get_event_type_display|escapejs }}'"></span>
+      </span>
+      <time class="text-xs font-medium text-[#A1A1AA]">
+        Inicio: {{ event.starts_at|date:"d M Y · H:i" }} UTC
+      </time>
+    </div>
+
+    <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#F8F9FA]">
+      {{ event.title }}
+    </h1>
+
+    {% if event.description %}
+      <p class="text-sm sm:text-base leading-relaxed text-[#E4E4E7]">{{ event.description }}</p>
+    {% endif %}
+
+    <!-- Countdown tiles -->
+    <div x-show="!isLive" class="grid grid-cols-4 gap-3 max-w-md pt-2">
+      <div class="rounded-2xl border border-[#262632] bg-[#0B0B0F] p-3 text-center">
+        <p class="font-display text-2xl font-bold text-[#F8F9FA] tabular-nums" x-text="parts.d"></p>
+        <p class="text-[10px] uppercase tracking-wider text-[#A1A1AA]">Días</p>
+      </div>
+      <div class="rounded-2xl border border-[#262632] bg-[#0B0B0F] p-3 text-center">
+        <p class="font-display text-2xl font-bold text-[#F8F9FA] tabular-nums" x-text="parts.h"></p>
+        <p class="text-[10px] uppercase tracking-wider text-[#A1A1AA]">Horas</p>
+      </div>
+      <div class="rounded-2xl border border-[#262632] bg-[#0B0B0F] p-3 text-center">
+        <p class="font-display text-2xl font-bold text-[#F8F9FA] tabular-nums" x-text="parts.m"></p>
+        <p class="text-[10px] uppercase tracking-wider text-[#A1A1AA]">Min</p>
+      </div>
+      <div class="rounded-2xl border border-[#262632] bg-[#0B0B0F] p-3 text-center">
+        <p class="font-display text-2xl font-bold text-[#F4A7BB] tabular-nums" x-text="parts.s"></p>
+        <p class="text-[10px] uppercase tracking-wider text-[#A1A1AA]">Seg</p>
+      </div>
+    </div>
+
+    {% if event.stream_or_info_url %}
+      <div class="pt-2">
+        <a
+          href="{{ event.stream_or_info_url }}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 rounded-full bg-[#FF007F] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#E60073] shadow-[0_0_20px_rgba(255,0,127,0.25)]"
+        >
+          Ver transmisión / enlace oficial
+          {% lucide_icon "external-link" "w-4 h-4" %}
+        </a>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Live Reactions Thread with HTMX Polling (every 12s, no WebSockets) -->
+  <section class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        {% lucide_icon "radio" "w-5 h-5 text-[#FF007F]" %}
+        <h2 class="font-display text-lg sm:text-xl font-bold uppercase tracking-wider text-[#F8F9FA]">
+          Hilo de Reacciones en Vivo
+        </h2>
+      </div>
+      <span class="inline-flex items-center gap-1.5 text-xs text-[#A1A1AA]">
+        <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Actualización automática cada 12 s
+      </span>
+    </div>
+
+    <!-- Form (stays mounted outside polling target so user typing is never interrupted!) -->
+    {% if user.is_authenticated %}
+      <form
+        hx-post="{% url 'community:comment_create' %}"
+        hx-target="#comments-section"
+        hx-swap="outerHTML"
+        hx-on::after-request="if(event.detail.successful) this.reset();"
+        hx-disabled-elt="find button[type='submit']"
+        class="rounded-2xl border border-[#262632] bg-[#121216] p-5 space-y-3"
+      >
+        {% csrf_token %}
+        <input type="hidden" name="content_type_id" value="{{ content_type_id }}">
+        <input type="hidden" name="object_id" value="{{ object_id }}">
+        <input type="hidden" name="live_mode" value="1">
+
+        <label for="live-reaction-body" class="sr-only">Escribe tu reacción en vivo</label>
+        <textarea
+          id="live-reaction-body"
+          name="body"
+          rows="2"
+          maxlength="1500"
+          required
+          placeholder="Comparte tu reacción en tiempo real con otros BLINKs..."
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-4 py-3 text-sm text-[#F8F9FA] placeholder-[#71717A] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        ></textarea>
+
+        <div class="flex items-center justify-end">
+          <button
+            type="submit"
+            class="inline-flex items-center gap-2 rounded-full bg-[#FF007F] px-5 py-2 text-xs sm:text-sm font-semibold text-white transition hover:bg-[#E60073] shadow-[0_0_20px_rgba(255,0,127,0.25)] disabled:opacity-50"
+          >
+            {% lucide_icon "send" "w-4 h-4" %}
+            Enviar reacción
+          </button>
+        </div>
+      </form>
+    {% else %}
+      <div class="rounded-2xl border border-[#262632] bg-[#121216] p-5 flex items-center justify-between gap-4">
+        <p class="text-sm text-[#A1A1AA]">Inicia sesión para unirte al hilo en vivo con tu insignia de Bias.</p>
+        <a href="{% url 'account_login' %}?next={{ request.path }}" class="rounded-full bg-[#FF007F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#E60073]">
+          Iniciar sesión
+        </a>
+      </div>
+    {% endif %}
+
+    <!-- Polled Feed -->
+    <div
+      hx-get="{% url 'community:live_event_feed' event.slug %}"
+      hx-trigger="every 12s"
+      hx-swap="innerHTML"
+    >
+      {% include "community/partials/live_event_feed.html" %}
+    </div>
+  </section>
+</div>
+{% endblock %}

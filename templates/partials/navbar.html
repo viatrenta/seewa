@@ -38,8 +38,8 @@
           class="py-1 transition {% if request.resolver_match.app_name == 'wiki' %}text-[#F4A7BB] border-b-2 border-[#FF007F]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
         >Wiki</a>
         <a
-          href="{% url 'core:community_placeholder' %}"
-          class="py-1 transition {% if request.resolver_match.url_name == 'community_placeholder' %}text-[#F4A7BB] border-b-2 border-[#FF007F]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
+          href="{% url 'engagement:hub' %}"
+          class="py-1 transition {% if request.resolver_match.app_name == 'engagement' or request.resolver_match.app_name == 'community' %}text-[#F4A7BB] border-b-2 border-[#FF007F]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
         >Comunidad</a>
       </nav>
 
@@ -161,7 +161,7 @@
       <a href="{% url 'editorial:blog_list' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Blog</a>
       <a href="{% url 'media_hub:gallery_list' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Galería</a>
       <a href="{% url 'wiki:home' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Wiki</a>
-      <a href="{% url 'core:community_placeholder' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Comunidad</a>
+      <a href="{% url 'engagement:hub' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Comunidad</a>
     </nav>
 
     <div class="pt-3 border-t border-[#262632] flex flex-col gap-2.5">

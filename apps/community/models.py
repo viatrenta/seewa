@@ -2,6 +2,8 @@ from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
+from django.urls import reverse
+from django.utils import timezone
 
 
 class Comment(models.Model):
@@ -113,3 +115,65 @@ class CommentReport(models.Model):
 
     def __str__(self) -> str:
         return f"Reporte #{self.pk} sobre comentario #{self.comment_id}"
+
+
+class LiveEvent(models.Model):
+    """Modo Evento en Vivo: banner condicional de cuenta regresiva e hilo con HTMX polling."""
+
+    class EventType(models.TextChoices):
+        PREMIERE = "premiere", "Estreno / Comeback"
+        CONCERT = "concert", "Concierto / Tour"
+        ANNIVERSARY = "anniversary", "Aniversario"
+        LIVESTREAM = "livestream", "Transmisión en Vivo"
+        OTHER = "other", "Evento Especial"
+
+    title = models.CharField("Título del evento", max_length=160)
+    slug = models.SlugField(max_length=180, unique=True)
+    description = models.TextField("Descripción", blank=True)
+    event_type = models.CharField(
+        "Tipo de evento",
+        max_length=20,
+        choices=EventType.choices,
+        default=EventType.PREMIERE,
+    )
+    starts_at = models.DateTimeField("Fecha y hora de inicio")
+    ends_at = models.DateTimeField("Fecha y hora de fin", null=True, blank=True)
+    is_active = models.BooleanField(
+        "Activo (mostrar banner en Home)",
+        default=False,
+        db_index=True,
+        help_text="El banner de cuenta regresiva solo aparece si hay un evento activo.",
+    )
+    banner_cta_text = models.CharField(
+        "Texto del botón en el banner",
+        max_length=60,
+        default="Unirme al hilo en vivo",
+    )
+    stream_or_info_url = models.URLField(
+        "Enlace de transmisión o información oficial",
+        max_length=500,
+        blank=True,
+    )
+    created_at = models.DateTimeField("Creado el", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-is_active", "-starts_at"]
+        verbose_name = "Evento en Vivo"
+        verbose_name_plural = "Eventos en Vivo"
+
+    def __str__(self) -> str:
+        return self.title
+
+    def get_absolute_url(self) -> str:
+        return reverse("community:live_event_detail", kwargs={"slug": self.slug})
+
+    @property
+    def is_live_now(self) -> bool:
+        now = timezone.now()
+        if self.ends_at:
+            return self.starts_at <= now <= self.ends_at
+        return self.starts_at <= now
+
+    @property
+    def has_ended(self) -> bool:
+        return bool(self.ends_at and timezone.now() > self.ends_at)

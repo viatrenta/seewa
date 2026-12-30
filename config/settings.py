@@ -83,6 +83,7 @@ INSTALLED_APPS = [
     "apps.editorial",
     "apps.community",
     "apps.media_hub",
+    "apps.engagement",
 ]
 
 SITE_ID = 1

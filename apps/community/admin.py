@@ -3,7 +3,7 @@ from django.db.models import Count
 from unfold.admin import ModelAdmin
 from unfold.decorators import display
 
-from .models import Comment, CommentReport
+from .models import Comment, CommentReport, LiveEvent
 
 
 @admin.register(Comment)
@@ -112,3 +112,26 @@ class CommentReportAdmin(ModelAdmin):
             request,
             f"{count} reporte(s) desestimado(s) y comentario(s) mantenido(s) publicado(s).",
         )
+
+
+@admin.register(LiveEvent)
+class LiveEventAdmin(ModelAdmin):
+    list_display = ("title", "event_type", "starts_at", "ends_at", "is_active")
+    list_filter = ("is_active", "event_type", "starts_at")
+    list_editable = ("is_active",)
+    prepopulated_fields = {"slug": ("title",)}
+    search_fields = ("title", "description")
+    fieldsets = (
+        (
+            "Evento en Vivo",
+            {
+                "fields": ("title", "slug", "event_type", "description"),
+            },
+        ),
+        (
+            "Programación y Banner",
+            {
+                "fields": ("starts_at", "ends_at", "is_active", "banner_cta_text", "stream_or_info_url"),
+            },
+        ),
+    )

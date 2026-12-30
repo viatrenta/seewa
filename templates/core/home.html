@@ -5,6 +5,9 @@
 
 {% block content %}
 <div class="space-y-14 md:space-y-16">
+  <!-- 0. Banner condicional de Evento en Vivo (solo si existe un evento activo) -->
+  {% include "partials/live_event_banner.html" %}
+
   <!-- 1. Hero Section (Featured News or Welcome Fallback) -->
   <section class="relative overflow-hidden rounded-3xl border border-[#FF007F]/40 bg-[#121216] shadow-[0_0_25px_rgba(255,0,127,0.20)]">
     {% if hero_article %}
@@ -233,25 +236,37 @@
       {% endif %}
     </div>
 
-    <aside class="lg:col-span-4">
-      <div class="rounded-2xl border border-[#262632] bg-[#121216] p-6 space-y-5">
-        <div class="flex items-center justify-between">
-          <h2 class="font-display text-base font-bold uppercase tracking-wider text-[#F8F9FA]">
-            Encuesta de la Semana
-          </h2>
-          {% lucide_icon "bar-chart" "w-4 h-4 text-[#F4A7BB]" %}
+    <aside class="lg:col-span-4 space-y-4">
+      {% if featured_poll_state %}
+        {% include "engagement/partials/poll_card.html" with state=featured_poll_state %}
+        <div class="flex items-center justify-between px-1 text-xs">
+          <a href="{% url 'engagement:poll_list' %}" class="font-medium text-[#F4A7BB] transition hover:text-[#FF007F]">
+            Ver todas las encuestas
+          </a>
+          <a href="{% url 'engagement:hub' %}" class="font-medium text-[#A1A1AA] transition hover:text-[#F8F9FA]">
+            Torneos y Trivias →
+          </a>
         </div>
-        <p class="text-sm leading-relaxed text-[#A1A1AA]">
-          Las votaciones interactivas en tiempo real y los torneos comunitarios de canciones llegarán en la Fase 4.
-        </p>
-        <a
-          href="{% url 'core:community_placeholder' %}"
-          class="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#262632] bg-[#0B0B0F] px-4 py-2.5 text-xs font-semibold text-[#F8F9FA] transition hover:border-[#FF007F]/60 hover:text-[#F9A8D4]"
-        >
-          Explorar Comunidad
-          {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
-        </a>
-      </div>
+      {% else %}
+        <div class="rounded-2xl border border-[#262632] bg-[#121216] p-6 space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display text-base font-bold uppercase tracking-wider text-[#F8F9FA]">
+              Encuesta de la Semana
+            </h2>
+            {% lucide_icon "bar-chart" "w-4 h-4 text-[#F4A7BB]" %}
+          </div>
+          <p class="text-sm leading-relaxed text-[#A1A1AA]">
+            Participa en encuestas, torneos comunitarios de canciones y trivias BLINK.
+          </p>
+          <a
+            href="{% url 'engagement:hub' %}"
+            class="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#262632] bg-[#0B0B0F] px-4 py-2.5 text-xs font-semibold text-[#F8F9FA] transition hover:border-[#FF007F]/60 hover:text-[#F9A8D4]"
+          >
+            Explorar Comunidad
+            {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
+          </a>
+        </div>
+      {% endif %}
     </aside>
   </section>
 

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}{{ quiz.title }} · Trivia{% endblock %}
+
+{% block content %}
+<div
+  x-data="{
+    answers: {},
+    total: {{ questions|length }},
+    get answeredCount() { return Object.keys(this.answers).length; },
+    get progress() { return this.total ? Math.round((this.answeredCount / this.total) * 100) : 0; }
+  }"
+  class="max-w-3xl mx-auto space-y-10"
+>
+  <div class="space-y-3">
+    <a href="{% url 'engagement:quiz_list' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4A7BB] hover:text-[#FF007F]">
+      {% lucide_icon "arrow-left" "w-4 h-4" %}
+      Volver a Trivias
+    </a>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <span class="inline-flex items-center gap-1 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+        {% lucide_icon "zap" "w-3.5 h-3.5" %}
+        {{ quiz.get_difficulty_display }}
+      </span>
+      <span class="inline-flex items-center rounded-full border border-[#262632] bg-[#18181F] px-3 py-1 text-xs font-semibold text-[#FACC15]">
+        Hasta +{{ quiz.points_reward }} pts
+      </span>
+      {% if quiz.badge %}
+        <span class="inline-flex items-center gap-1 rounded-full border border-[#262632] bg-[#18181F] px-3 py-1 text-xs font-medium text-[#F4A7BB]">
+          {% lucide_icon "award" "w-3.5 h-3.5" %}
+          Insignia: {{ quiz.badge.name }} (≥60%)
+        </span>
+      {% endif %}
+    </div>
+
+    <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F8F9FA]">
+      {{ quiz.title }}
+    </h1>
+    {% if quiz.description %}
+      <p class="text-sm sm:text-base leading-relaxed text-[#A1A1AA]">{{ quiz.description }}</p>
+    {% endif %}
+  </div>
+
+  {% if not user.is_authenticated %}
+    <div class="rounded-2xl border border-[#FF007F]/40 bg-[#121216] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <h2 class="font-display text-base font-semibold text-[#F8F9FA]">Inicia sesión para jugar y guardar tus puntos</h2>
+        <p class="text-sm text-[#A1A1AA]">Tus aciertos suman puntos BLINK y desbloquean insignias en tu perfil.</p>
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        <a href="{% url 'account_login' %}?next={{ request.path }}" class="rounded-full border border-[#262632] bg-[#0B0B0F] px-4 py-2 text-xs font-medium text-[#F8F9FA] hover:border-[#FF007F]/60">
+          Iniciar sesión
+        </a>
+        <a href="{% url 'account_signup' %}?next={{ request.path }}" class="rounded-full bg-[#FF007F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#E60073] shadow-[0_0_20px_rgba(255,0,127,0.25)]">
+          Unirse
+        </a>
+      </div>
+    </div>
+  {% else %}
+    <!-- Progress Bar -->
+    <div class="space-y-2">
+      <div class="flex items-center justify-between text-xs text-[#A1A1AA]">
+        <span>Progreso</span>
+        <span><strong class="text-[#F8F9FA]" x-text="answeredCount"></strong> / {{ questions|length }} respondidas</span>
+      </div>
+      <div class="h-2 w-full overflow-hidden rounded-full bg-[#18181F]">
+        <div class="h-full rounded-full bg-[#FF007F] transition-all duration-300" :style="`width: ${progress}%`"></div>
+      </div>
+    </div>
+
+    <form method="post" action="{% url 'engagement:quiz_submit' quiz.slug %}" class="space-y-6">
+      {% csrf_token %}
+      {% for q in questions %}
+        <fieldset class="rounded-2xl border border-[#262632] bg-[#121216] p-5 sm:p-6 space-y-4">
+          <legend class="flex items-start gap-3 font-display text-base sm:text-lg font-semibold text-[#F8F9FA]">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FF007F]/15 text-xs font-bold text-[#F4A7BB]">
+              {{ forloop.counter }}
+            </span>
+            <span>{{ q.prompt }}</span>
+          </legend>
+
+          <div class="space-y-2.5 pt-1">
+            {% for choice in q.choices.all %}
+              <label
+                class="flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm transition"
+                :class="answers['{{ q.id }}'] == '{{ choice.id }}' ? 'border-[#FF007F] bg-[#FF007F]/15 text-white' : 'border-[#262632] bg-[#0B0B0F] text-[#E4E4E7] hover:border-[#FF007F]/50'"
+              >
+                <input
+                  type="radio"
+                  name="question_{{ q.id }}"
+                  value="{{ choice.id }}"
+                  required
+                  @change="answers['{{ q.id }}'] = '{{ choice.id }}'"
+                  class="accent-[#FF007F]"
+                >
+                <span>{{ choice.text }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      {% endfor %}
+
+      <div class="flex items-center justify-end pt-2">
+        <button
+          type="submit"
+          class="inline-flex items-center justify-center gap-2 rounded-full bg-[#FF007F] px-7 py-3 text-sm font-semibold text-white transition hover:bg-[#E60073] shadow-[0_0_20px_rgba(255,0,127,0.25)]"
+        >
+          Enviar respuestas
+          {% lucide_icon "arrow-right" "w-4 h-4" %}
+        </button>
+      </div>
+    </form>
+  {% endif %}
+
+  {% if previous_attempts %}
+    <section class="pt-6 border-t border-[#262632] space-y-3">
+      <h2 class="font-display text-sm font-bold uppercase tracking-wider text-[#A1A1AA]">Tus intentos anteriores</h2>
+      <div class="space-y-2">
+        {% for att in previous_attempts %}
+          <div class="flex items-center justify-between rounded-xl border border-[#262632] bg-[#121216] px-4 py-3 text-xs text-[#A1A1AA]">
+            <span>{{ att.completed_at|date:"d M Y · H:i" }}</span>
+            <span class="font-semibold text-[#F8F9FA]">{{ att.score }}/{{ att.total_questions }} ({{ att.percentage }}%) · +{{ att.points_awarded }} pts</span>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
