@@ -5,64 +5,128 @@
 
 {% block content %}
 <div class="space-y-14 md:space-y-16">
-  <!-- 1. Hero Section -->
+  <!-- 1. Hero Section (Featured News or Welcome Fallback) -->
   <section class="relative overflow-hidden rounded-3xl border border-[#FF007F]/40 bg-[#121216] shadow-[0_0_25px_rgba(255,0,127,0.20)]">
-    <div class="grid grid-cols-1 lg:grid-cols-12">
-      <div class="lg:col-span-7 p-7 sm:p-10 lg:p-12 flex flex-col justify-center space-y-5">
-        <div>
-          <span class="inline-flex items-center gap-1.5 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
-            {% lucide_icon "sparkles" "w-3.5 h-3.5" %}
-            Comunidad BLINK
-          </span>
-        </div>
-
-        <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight text-[#F8F9FA]">
-          TU ESPACIO INTERACTIVO DE BLACKPINK EN ESPAÑOL
-        </h1>
-
-        <p class="max-w-xl text-sm sm:text-base leading-relaxed text-[#A1A1AA]">
-          Noticias, análisis editoriales, wiki de eras y discografía, galería multimedia, encuestas y torneos de canciones hechos por fans para fans.
-        </p>
-
-        <div class="pt-2 flex flex-wrap items-center gap-4">
-          {% if user.is_authenticated %}
-            <a
-              href="{% url 'accounts:profile' %}"
-              class="inline-flex items-center justify-center gap-2 rounded-full bg-[#FF007F] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#E60073] shadow-[0_0_20px_rgba(255,0,127,0.25)]"
-            >
-              Ver mi Perfil BLINK
-              {% lucide_icon "arrow-right" "w-4 h-4" %}
-            </a>
-          {% else %}
-            <a
-              href="{% url 'account_signup' %}"
-              class="inline-flex items-center justify-center gap-2 rounded-full bg-[#FF007F] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#E60073] shadow-[0_0_20px_rgba(255,0,127,0.25)]"
-            >
-              Unirme a la Comunidad
-              {% lucide_icon "arrow-right" "w-4 h-4" %}
-            </a>
-          {% endif %}
-          <a
-            href="{% url 'wiki:home' %}"
-            class="inline-flex items-center justify-center gap-2 rounded-full border border-[#262632] bg-[#0B0B0F] px-5 py-3 text-sm font-medium text-[#F8F9FA] transition hover:border-[#FF007F]/60 hover:text-[#F9A8D4]"
-          >
-            Explorar Wiki
-          </a>
-        </div>
-      </div>
-
-      <!-- Visual fallback panel (replaced by featured News hero image in Phase 2) -->
-      <div class="lg:col-span-5 relative min-h-[220px] lg:min-h-[340px] bg-gradient-to-br from-[#1A0814] via-[#121216] to-[#26091B] flex items-center justify-center p-8">
-        <div class="absolute inset-0 bg-gradient-to-r from-[#121216] via-transparent to-transparent hidden lg:block"></div>
-        <div class="relative text-center space-y-3">
-          <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-[#FF007F]/40 bg-[#FF007F]/10 text-[#F4A7BB]">
-            {% lucide_icon "sparkles" "w-8 h-8" %}
+    {% if hero_article %}
+      <div class="grid grid-cols-1 lg:grid-cols-12">
+        <div class="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center space-y-5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+              {% lucide_icon "sparkles" "w-3.5 h-3.5" %}
+              {% if hero_article.category %}{{ hero_article.category.name }}{% else %}Noticia Destacada{% endif %}
+            </span>
+            <span class="text-xs font-medium text-[#A1A1AA]">
+              {{ hero_article.display_date|date:"d M Y" }}
+              {% if hero_article.source_name %} · {{ hero_article.source_name }}{% endif %}
+            </span>
           </div>
-          <p class="font-display text-lg font-bold tracking-[0.22em] text-[#F4A7BB]">BLACKPINK</p>
-          <p class="text-xs text-[#A1A1AA]">Noticia destacada activa en Fase 2</p>
+
+          <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight text-[#F8F9FA]">
+            {{ hero_article.title }}
+          </h1>
+
+          {% if hero_article.excerpt_text %}
+            <p class="max-w-xl text-sm sm:text-base leading-relaxed text-[#A1A1AA] line-clamp-3">
+              {{ hero_article.excerpt_text }}
+            </p>
+          {% endif %}
+
+          <div class="pt-2 flex flex-wrap items-center gap-4">
+            <a
+              href="{{ hero_article.get_absolute_url }}"
+              class="inline-flex items-center justify-center gap-2 rounded-full bg-[#FF007F] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#E60073] shadow-[0_0_20px_rgba(255,0,127,0.25)] focus:outline-none focus:ring-2 focus:ring-[#FF007F] focus:ring-offset-2 focus:ring-offset-[#050505]"
+            >
+              Leer noticia completa
+              {% lucide_icon "arrow-right" "w-4 h-4" %}
+            </a>
+            <a
+              href="{% url 'editorial:news_list' %}"
+              class="inline-flex items-center justify-center gap-2 rounded-full border border-[#262632] bg-[#0B0B0F] px-5 py-3 text-sm font-medium text-[#F8F9FA] transition hover:border-[#FF007F]/60 hover:text-[#F9A8D4]"
+            >
+              Todas las noticias
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 relative min-h-[240px] lg:min-h-[380px] aspect-[16/9] lg:aspect-auto bg-gradient-to-br from-[#121216] via-[#1C0A15] to-[#2A081A]">
+          {% if hero_article.featured_image %}
+            <img
+              src="{{ hero_article.featured_image.url }}"
+              alt="{{ hero_article.title }}"
+              loading="eager"
+              fetchpriority="high"
+              class="h-full w-full object-cover object-center"
+            >
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#121216] via-transparent to-transparent lg:bg-gradient-to-r lg:from-[#121216] lg:via-[#121216]/25 lg:to-transparent"></div>
+          {% else %}
+            <div class="flex h-full w-full items-center justify-center p-8">
+              <div class="text-center space-y-3">
+                <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-[#FF007F]/40 bg-[#FF007F]/10 text-[#F4A7BB]">
+                  {% lucide_icon "newspaper" "w-8 h-8" %}
+                </div>
+                <p class="font-display text-lg font-bold tracking-[0.22em] text-[#F4A7BB]">{{ SITE_NAME|upper }}</p>
+              </div>
+            </div>
+          {% endif %}
         </div>
       </div>
-    </div>
+    {% else %}
+      <div class="grid grid-cols-1 lg:grid-cols-12">
+        <div class="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center space-y-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+              {% lucide_icon "sparkles" "w-3.5 h-3.5" %}
+              Comunidad BLINK
+            </span>
+          </div>
+
+          <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight text-[#F8F9FA]">
+            TU ESPACIO INTERACTIVO DE BLACKPINK EN ESPAÑOL
+          </h1>
+
+          <p class="max-w-xl text-sm sm:text-base leading-relaxed text-[#A1A1AA]">
+            Noticias, análisis editoriales, wiki de eras y discografía, galería multimedia, encuestas y torneos de canciones hechos por fans para fans.
+          </p>
+
+          <div class="pt-2 flex flex-wrap items-center gap-4">
+            {% if user.is_authenticated %}
+              <a
+                href="{% url 'accounts:profile' %}"
+                class="inline-flex items-center justify-center gap-2 rounded-full bg-[#FF007F] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#E60073] shadow-[0_0_20px_rgba(255,0,127,0.25)]"
+              >
+                Ver mi Perfil BLINK
+                {% lucide_icon "arrow-right" "w-4 h-4" %}
+              </a>
+            {% else %}
+              <a
+                href="{% url 'account_signup' %}"
+                class="inline-flex items-center justify-center gap-2 rounded-full bg-[#FF007F] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#E60073] shadow-[0_0_20px_rgba(255,0,127,0.25)]"
+              >
+                Unirme a la Comunidad
+                {% lucide_icon "arrow-right" "w-4 h-4" %}
+              </a>
+            {% endif %}
+            <a
+              href="{% url 'editorial:news_list' %}"
+              class="inline-flex items-center justify-center gap-2 rounded-full border border-[#262632] bg-[#0B0B0F] px-5 py-3 text-sm font-medium text-[#F8F9FA] transition hover:border-[#FF007F]/60 hover:text-[#F9A8D4]"
+            >
+              Explorar Noticias
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 relative min-h-[220px] lg:min-h-[340px] bg-gradient-to-br from-[#1A0814] via-[#121216] to-[#26091B] flex items-center justify-center p-8">
+          <div class="absolute inset-0 bg-gradient-to-r from-[#121216] via-transparent to-transparent hidden lg:block"></div>
+          <div class="relative text-center space-y-3">
+            <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-[#FF007F]/40 bg-[#FF007F]/10 text-[#F4A7BB]">
+              {% lucide_icon "sparkles" "w-8 h-8" %}
+            </div>
+            <p class="font-display text-lg font-bold tracking-[0.22em] text-[#F4A7BB]">BLACKPINK</p>
+            <p class="text-xs text-[#A1A1AA]">Publica una noticia destacada desde Backstage</p>
+          </div>
+        </div>
+      </div>
+    {% endif %}
   </section>
 
   <!-- 2. Integrantes · Elige tu Bias -->
@@ -87,8 +151,8 @@
 
   <!-- 3. Destacados de la Comunidad (8 cols) + Encuesta de la Semana (4 cols) -->
   <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-    <div class="lg:col-span-8 space-y-5">
-      <div class="flex items-center justify-between gap-3">
+    <div class="lg:col-span-8 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <h2 class="font-display text-lg sm:text-xl font-bold uppercase tracking-wider text-[#F8F9FA]">
             Destacados de la Comunidad
@@ -97,17 +161,76 @@
             Noticias &amp; Blog
           </span>
         </div>
+        <div class="flex items-center gap-4 text-sm font-medium">
+          <a href="{% url 'editorial:news_list' %}" class="text-[#F4A7BB] transition hover:text-[#FF007F]">Noticias</a>
+          <span class="text-[#262632]">·</span>
+          <a href="{% url 'editorial:blog_list' %}" class="text-[#F4A7BB] transition hover:text-[#FF007F]">Blog</a>
+        </div>
       </div>
 
-      <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-12 text-center">
-        <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#18181F] text-[#F4A7BB]">
-          {% lucide_icon "newspaper" "w-6 h-6" %}
+      {% if community_highlights %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {% for item in community_highlights %}
+            <article class="group flex flex-col overflow-hidden rounded-2xl border border-[#262632] bg-[#121216] transition duration-200 hover:-translate-y-0.5 hover:border-[#FF007F]/60 hover:shadow-[0_0_20px_rgba(255,0,127,0.18)]">
+              <a href="{{ item.url }}" class="block aspect-video w-full overflow-hidden bg-[#18181F]">
+                {% if item.image %}
+                  <img
+                    src="{{ item.image.url }}"
+                    alt="{{ item.title }}"
+                    loading="lazy"
+                    class="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105"
+                  >
+                {% else %}
+                  <div class="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#121216] via-[#1B0D18] to-[#18181F] text-[#F4A7BB]/70">
+                    {% if item.kind == 'news' %}
+                      {% lucide_icon "newspaper" "w-8 h-8" %}
+                    {% else %}
+                      {% lucide_icon "book-open" "w-8 h-8" %}
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </a>
+
+              <div class="flex flex-1 flex-col p-5 sm:p-6 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="inline-flex items-center gap-1 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+                    {{ item.kind_label }}
+                  </span>
+                  <time class="text-xs font-medium text-[#A1A1AA]">{{ item.date|date:"d M Y" }}</time>
+                </div>
+
+                <h3 class="font-display text-base sm:text-lg font-semibold leading-snug text-[#F8F9FA] line-clamp-2 group-hover:text-[#F9A8D4] transition">
+                  <a href="{{ item.url }}">{{ item.title }}</a>
+                </h3>
+
+                {% if item.excerpt %}
+                  <p class="text-sm leading-relaxed text-[#A1A1AA] line-clamp-2">
+                    {{ item.excerpt }}
+                  </p>
+                {% endif %}
+
+                <div class="mt-auto pt-3 flex items-center justify-between border-t border-[#262632]/70 text-xs text-[#A1A1AA]">
+                  <span class="truncate">{{ item.meta }}</span>
+                  <a href="{{ item.url }}" class="inline-flex items-center gap-1 font-medium text-[#F4A7BB] group-hover:text-[#FF007F] shrink-0">
+                    Leer
+                    {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
+                  </a>
+                </div>
+              </div>
+            </article>
+          {% endfor %}
         </div>
-        <h3 class="font-display text-base font-semibold text-[#F8F9FA]">Próximamente en Fase 2</h3>
-        <p class="mt-1 max-w-md text-sm text-[#A1A1AA]">
-          Aquí aparecerán las noticias recientes y los artículos editoriales del blog con comentarios de la comunidad.
-        </p>
-      </div>
+      {% else %}
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-12 text-center">
+          <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#18181F] text-[#F4A7BB]">
+            {% lucide_icon "newspaper" "w-6 h-6" %}
+          </div>
+          <h3 class="font-display text-base font-semibold text-[#F8F9FA]">Aún no hay publicaciones editoriales</h3>
+          <p class="mt-1 max-w-md text-sm text-[#A1A1AA]">
+            Publica tus primeras noticias o artículos del blog desde el panel Backstage para que aparezcan aquí.
+          </p>
+        </div>
+      {% endif %}
     </div>
 
     <aside class="lg:col-span-4">

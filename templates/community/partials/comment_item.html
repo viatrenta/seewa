@@ -1,0 +1,128 @@
+{% load icons %}
+<article
+  id="comment-{{ comment.id }}"
+  x-data="{ replyOpen: false }"
+  class="rounded-2xl border border-[#262632] {% if is_reply %}bg-[#0B0B0F] p-4 sm:p-5{% else %}bg-[#121216] p-5 sm:p-6{% endif %} space-y-3"
+>
+  <div class="flex items-start justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      {% if comment.user.avatar %}
+        <img
+          src="{{ comment.user.avatar.url }}"
+          alt="{{ comment.user.public_name }}"
+          loading="lazy"
+          class="{% if is_reply %}h-8 w-8{% else %}h-9 w-9{% endif %} shrink-0 rounded-full object-cover object-top {{ comment.user.bias_ring_classes }}"
+        >
+      {% else %}
+        <span class="flex {% if is_reply %}h-8 w-8{% else %}h-9 w-9{% endif %} shrink-0 items-center justify-center rounded-full bg-[#18181F] font-display text-xs font-bold text-[#F4A7BB] {{ comment.user.bias_ring_classes }}">
+          {{ comment.user.initials }}
+        </span>
+      {% endif %}
+
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="truncate text-sm font-semibold text-[#F8F9FA]">{{ comment.user.public_name }}</span>
+          {% if comment.user.bias_label %}
+            <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide {{ comment.user.bias_badge_classes }}">
+              {{ comment.user.bias_label }}
+            </span>
+          {% endif %}
+        </div>
+        <time class="block text-xs text-[#71717A]">{{ comment.created_at|date:"d M Y · H:i" }}</time>
+      </div>
+    </div>
+
+    {% if user.is_authenticated %}
+      <div class="flex items-center gap-2 shrink-0">
+        {% if user.id == comment.user_id or user.is_staff %}
+          <form
+            hx-post="{% url 'community:comment_delete' comment.id %}"
+            hx-target="#comments-section"
+            hx-swap="outerHTML"
+            hx-confirm="¿Seguro que deseas eliminar este comentario?"
+          >
+            {% csrf_token %}
+            <button
+              type="submit"
+              title="Eliminar comentario"
+              class="inline-flex items-center gap-1 rounded-full border border-[#262632] bg-[#18181F] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] transition hover:border-red-500/40 hover:text-red-300"
+            >
+              {% lucide_icon "trash-2" "w-3.5 h-3.5" %}
+              <span class="hidden sm:inline">Eliminar</span>
+            </button>
+          </form>
+        {% else %}
+          {% if comment.id in reported_comment_ids %}
+            {% include "community/partials/report_button.html" with comment=comment already_reported=True %}
+          {% else %}
+            {% include "community/partials/report_button.html" with comment=comment already_reported=False %}
+          {% endif %}
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <p class="text-sm leading-relaxed text-[#E4E4E7] whitespace-pre-line break-words">{{ comment.body }}</p>
+
+  {% if user.is_authenticated and not is_reply %}
+    <div class="pt-1">
+      <button
+        type="button"
+        @click="replyOpen = !replyOpen"
+        class="inline-flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA] transition hover:text-[#F4A7BB]"
+      >
+        {% lucide_icon "corner-down-right" "w-3.5 h-3.5" %}
+        Responder
+      </button>
+
+      <form
+        x-show="replyOpen"
+        x-cloak
+        x-transition
+        hx-post="{% url 'community:comment_create' %}"
+        hx-target="#comments-section"
+        hx-swap="outerHTML"
+        hx-disabled-elt="find button[type='submit']"
+        class="mt-3 space-y-3 rounded-xl border border-[#262632] bg-[#0B0B0F] p-4"
+      >
+        {% csrf_token %}
+        <input type="hidden" name="content_type_id" value="{{ content_type_id }}">
+        <input type="hidden" name="object_id" value="{{ object_id }}">
+        <input type="hidden" name="parent_id" value="{{ comment.id }}">
+
+        <textarea
+          name="body"
+          rows="2"
+          maxlength="1500"
+          required
+          placeholder="Responder a {{ comment.user.public_name }}..."
+          class="w-full rounded-xl border border-[#262632] bg-[#121216] px-3.5 py-2.5 text-sm text-[#F8F9FA] placeholder-[#71717A] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
+        ></textarea>
+
+        <div class="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            @click="replyOpen = false"
+            class="rounded-full px-3.5 py-1.5 text-xs font-medium text-[#A1A1AA] hover:text-white"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="inline-flex items-center gap-1.5 rounded-full bg-[#FF007F] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#E60073] disabled:opacity-50"
+          >
+            Responder
+          </button>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+
+  {% if not is_reply and comment.replies.all %}
+    <div class="mt-4 space-y-3 border-l-2 border-[#262632] pl-4 sm:pl-5">
+      {% for reply in comment.replies.all %}
+        {% include "community/partials/comment_item.html" with comment=reply is_reply=True %}
+      {% endfor %}
+    </div>
+  {% endif %}
+</article>

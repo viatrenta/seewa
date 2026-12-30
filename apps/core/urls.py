@@ -9,27 +9,7 @@ urlpatterns = [
     path("buscar/", views.search_view, name="search"),
     path("privacidad/", views.privacy_view, name="privacy"),
     path("terminos/", views.terms_view, name="terms"),
-    # Secciones planificadas para Fases 2-4 (evita enlaces rotos en Fase 1)
-    path(
-        "noticias/",
-        views.coming_soon_view,
-        {
-            "section_title": "Noticias",
-            "section_description": "Novedades breves y actualizadas sobre lanzamientos, giras y apariciones de BLACKPINK.",
-            "phase_label": "Fase 2",
-        },
-        name="news_placeholder",
-    ),
-    path(
-        "blog/",
-        views.coming_soon_view,
-        {
-            "section_title": "Blog Editorial",
-            "section_description": "Análisis de letras, teorías de videos musicales, crónicas y rankings de la comunidad.",
-            "phase_label": "Fase 2",
-        },
-        name="blog_placeholder",
-    ),
+    # Secciones planificadas para Fases 3-4 (evita enlaces rotos)
     path(
         "galeria/",
         views.coming_soon_view,

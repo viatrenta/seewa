@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}Noticias{% endblock %}
+
+{% block content %}
+<div class="space-y-10">
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div class="space-y-2">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+        {% lucide_icon "newspaper" "w-3.5 h-3.5" %}
+        Actualidad BLACKPINK
+      </span>
+      <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#F8F9FA]">
+        Noticias
+      </h1>
+      <p class="max-w-2xl text-sm leading-relaxed text-[#A1A1AA]">
+        Lanzamientos, giras mundiales, apariciones en moda, entrevistas y novedades breves de Jisoo, Jennie, Rosé y Lisa.
+      </p>
+    </div>
+
+    {% if active_category or active_member or active_tag %}
+      <a
+        href="{% url 'editorial:news_list' %}"
+        class="inline-flex items-center gap-1.5 self-start md:self-auto rounded-full border border-[#262632] bg-[#121216] px-4 py-2 text-xs font-medium text-[#F4A7BB] transition hover:border-[#FF007F]/60 hover:text-white"
+      >
+        {% lucide_icon "x" "w-3.5 h-3.5" %}
+        Limpiar filtros
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Filter Bar -->
+  {% if categories or members %}
+    <div class="flex flex-wrap items-center gap-2.5">
+      <a
+        href="{% url 'editorial:news_list' %}"
+        class="rounded-full border px-3.5 py-1.5 text-xs font-medium transition {% if not active_category and not active_member and not active_tag %}border-[#FF007F] bg-[#FF007F]/15 text-[#F9A8D4]{% else %}border-[#262632] bg-[#121216] text-[#A1A1AA] hover:border-[#FF007F]/50 hover:text-white{% endif %}"
+      >
+        Todas
+      </a>
+
+      {% for cat in categories %}
+        <a
+          href="?categoria={{ cat.slug }}"
+          class="rounded-full border px-3.5 py-1.5 text-xs font-medium transition {% if active_category and active_category.pk == cat.pk %}border-[#FF007F] bg-[#FF007F]/15 text-[#F9A8D4]{% else %}border-[#262632] bg-[#121216] text-[#A1A1AA] hover:border-[#FF007F]/50 hover:text-white{% endif %}"
+        >
+          {{ cat.name }}
+        </a>
+      {% endfor %}
+
+      {% if members %}
+        <span class="mx-1 hidden sm:inline text-[#262632]">|</span>
+        {% for member in members %}
+          <a
+            href="?integrante={{ member.slug }}"
+            class="rounded-full border px-3.5 py-1.5 text-xs font-medium transition {% if active_member and active_member.pk == member.pk %}{{ member.badge_classes }}{% else %}border-[#262632] bg-[#121216] text-[#A1A1AA] hover:border-[#FF007F]/50 hover:text-white{% endif %}"
+          >
+            {{ member.stage_name }}
+          </a>
+        {% endfor %}
+      {% endif %}
+
+      {% if active_tag %}
+        <span class="inline-flex items-center gap-1 rounded-full border border-[#FF007F]/40 bg-[#FF007F]/10 px-3 py-1.5 text-xs font-medium text-[#F4A7BB]">
+          {% lucide_icon "tag" "w-3 h-3" %}
+          #{{ active_tag.name }}
+        </span>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <!-- News Grid -->
+  {% if articles %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+      {% for article in articles %}
+        <article class="group flex flex-col overflow-hidden rounded-2xl border border-[#262632] bg-[#121216] transition duration-200 hover:-translate-y-0.5 hover:border-[#FF007F]/60 hover:shadow-[0_0_20px_rgba(255,0,127,0.18)]">
+          <a href="{{ article.get_absolute_url }}" class="block aspect-video w-full overflow-hidden bg-[#18181F]">
+            {% if article.featured_image %}
+              <img
+                src="{{ article.featured_image.url }}"
+                alt="{{ article.title }}"
+                loading="lazy"
+                class="h-full w-full object-cover object-center transition duration-300 group-hover:scale-105"
+              >
+            {% else %}
+              <div class="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#121216] via-[#1C0B16] to-[#18181F] text-[#F4A7BB]/70">
+                {% lucide_icon "newspaper" "w-8 h-8" %}
+              </div>
+            {% endif %}
+          </a>
+
+          <div class="flex flex-1 flex-col p-5 sm:p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+                {% if article.category %}{{ article.category.name }}{% else %}Noticias{% endif %}
+              </span>
+              <time class="text-xs font-medium text-[#A1A1AA]">
+                {{ article.display_date|date:"d M Y" }}
+              </time>
+            </div>
+
+            <h2 class="font-display text-base sm:text-lg font-semibold leading-snug text-[#F8F9FA] line-clamp-2 group-hover:text-[#F9A8D4] transition">
+              <a href="{{ article.get_absolute_url }}">{{ article.title }}</a>
+            </h2>
+
+            {% if article.excerpt_text %}
+              <p class="text-sm leading-relaxed text-[#A1A1AA] line-clamp-2">
+                {{ article.excerpt_text }}
+              </p>
+            {% endif %}
+
+            <div class="mt-auto pt-3 flex items-center justify-between gap-2 border-t border-[#262632]/70 text-xs text-[#A1A1AA]">
+              <span class="truncate">{{ article.source_name|default:"Redacción BLINK" }}</span>
+              <a href="{{ article.get_absolute_url }}" class="inline-flex items-center gap-1 font-medium text-[#F4A7BB] group-hover:text-[#FF007F] shrink-0">
+                Leer más
+                {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
+              </a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+      <nav class="flex items-center justify-center gap-3 pt-4" aria-label="Paginación de noticias">
+        {% if page_obj.has_previous %}
+          <a
+            href="?page={{ page_obj.previous_page_number }}{% if active_category %}&categoria={{ active_category.slug }}{% endif %}{% if active_member %}&integrante={{ active_member.slug }}{% endif %}{% if active_tag %}&tag={{ active_tag.slug }}{% endif %}"
+            class="inline-flex items-center gap-1.5 rounded-full border border-[#262632] bg-[#121216] px-4 py-2 text-xs font-medium text-[#F8F9FA] transition hover:border-[#FF007F]/60 hover:text-[#F9A8D4]"
+          >
+            {% lucide_icon "arrow-left" "w-3.5 h-3.5" %}
+            Anterior
+          </a>
+        {% endif %}
+        <span class="text-xs font-medium text-[#A1A1AA]">
+          Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+        </span>
+        {% if page_obj.has_next %}
+          <a
+            href="?page={{ page_obj.next_page_number }}{% if active_category %}&categoria={{ active_category.slug }}{% endif %}{% if active_member %}&integrante={{ active_member.slug }}{% endif %}{% if active_tag %}&tag={{ active_tag.slug }}{% endif %}"
+            class="inline-flex items-center gap-1.5 rounded-full border border-[#262632] bg-[#121216] px-4 py-2 text-xs font-medium text-[#F8F9FA] transition hover:border-[#FF007F]/60 hover:text-[#F9A8D4]"
+          >
+            Siguiente
+            {% lucide_icon "arrow-right" "w-3.5 h-3.5" %}
+          </a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-16 text-center">
+      <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#18181F] text-[#F4A7BB]">
+        {% lucide_icon "newspaper" "w-6 h-6" %}
+      </div>
+      <h3 class="font-display text-base font-semibold text-[#F8F9FA]">Aún no hay noticias publicadas</h3>
+      <p class="mt-1 max-w-sm text-sm text-[#A1A1AA]">
+        {% if active_category or active_member or active_tag %}
+          No encontramos noticias con los filtros seleccionados. Prueba limpiar los filtros.
+        {% else %}
+          Pronto compartiremos las últimas novedades de BLACKPINK aquí.
+        {% endif %}
+      </p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -18,7 +18,7 @@
           type="search"
           name="q"
           value="{{ query }}"
-          placeholder="Busca integrantes, eras, canciones, noticias..."
+          placeholder="Busca integrantes, eras, noticias o artículos del blog..."
           class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] py-3 pl-11 pr-4 text-sm text-[#F8F9FA] placeholder-[#71717A] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
         >
       </div>
@@ -32,7 +32,51 @@
   </div>
 
   {% if query %}
-    {% if members or eras %}
+    {% if news_results or blog_results or members or eras %}
+      {% if news_results %}
+        <section class="space-y-4">
+          <h2 class="font-display text-base font-bold uppercase tracking-wider text-[#F4A7BB]">Noticias</h2>
+          <div class="space-y-4">
+            {% for article in news_results %}
+              <a href="{{ article.get_absolute_url }}" class="block rounded-2xl border border-[#262632] bg-[#121216] p-5 transition hover:border-[#FF007F]/60">
+                <div class="flex items-center justify-between gap-2 text-xs text-[#A1A1AA]">
+                  <span class="inline-flex items-center rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-[#F4A7BB]">
+                    {% if article.category %}{{ article.category.name }}{% else %}Noticias{% endif %}
+                  </span>
+                  <time>{{ article.display_date|date:"d M Y" }}</time>
+                </div>
+                <h3 class="mt-2 font-display text-base font-bold text-[#F8F9FA] line-clamp-2">{{ article.title }}</h3>
+                {% if article.excerpt_text %}
+                  <p class="mt-1.5 text-sm text-[#A1A1AA] line-clamp-2">{{ article.excerpt_text }}</p>
+                {% endif %}
+              </a>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if blog_results %}
+        <section class="space-y-4">
+          <h2 class="font-display text-base font-bold uppercase tracking-wider text-[#F4A7BB]">Blog Editorial</h2>
+          <div class="space-y-4">
+            {% for post in blog_results %}
+              <a href="{{ post.get_absolute_url }}" class="block rounded-2xl border border-[#262632] bg-[#121216] p-5 transition hover:border-[#FF007F]/60">
+                <div class="flex items-center justify-between gap-2 text-xs text-[#A1A1AA]">
+                  <span class="inline-flex items-center rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-[#F4A7BB]">
+                    {% if post.category %}{{ post.category.name }}{% else %}Blog{% endif %}
+                  </span>
+                  <span>{{ post.reading_time_minutes }} min · {{ post.display_date|date:"d M Y" }}</span>
+                </div>
+                <h3 class="mt-2 font-display text-base font-bold text-[#F8F9FA] line-clamp-2">{{ post.title }}</h3>
+                {% if post.excerpt_text %}
+                  <p class="mt-1.5 text-sm text-[#A1A1AA] line-clamp-2">{{ post.excerpt_text }}</p>
+                {% endif %}
+              </a>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
       {% if members %}
         <section class="space-y-4">
           <h2 class="font-display text-base font-bold uppercase tracking-wider text-[#F4A7BB]">Integrantes</h2>
@@ -77,13 +121,13 @@
         </div>
         <h3 class="font-display text-base font-semibold text-[#F8F9FA]">Sin resultados para "{{ query }}"</h3>
         <p class="mt-1 max-w-sm text-sm text-[#A1A1AA]">
-          Prueba con el nombre de una integrante (Jisoo, Jennie, Rosé, Lisa) o una era (BORN PINK, THE ALBUM).
+          Prueba con otra palabra clave, una integrante (Jisoo, Jennie, Rosé, Lisa) o una era.
         </p>
       </div>
     {% endif %}
   {% else %}
     <div class="rounded-2xl border border-[#262632] bg-[#121216] p-6 text-sm text-[#A1A1AA]">
-      Escribe un término para buscar en la Wiki. En las siguientes fases el buscador también incluirá Noticias, Blog, Discografía y Galería.
+      Escribe un término para buscar en Noticias, Blog e Integrantes/Eras de la Wiki.
     </div>
   {% endif %}
 </div>

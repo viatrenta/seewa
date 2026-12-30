@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% load icons editorial_tags community_tags %}
+
+{% block title %}{{ article.title }}{% endblock %}
+{% block meta_description %}{{ article.excerpt_text }}{% endblock %}
+
+{% block content %}
+<div class="space-y-14">
+  <article class="max-w-3xl mx-auto space-y-8">
+    <!-- Back link -->
+    <div>
+      <a href="{% url 'editorial:news_list' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4A7BB] transition hover:text-[#FF007F]">
+        {% lucide_icon "arrow-left" "w-4 h-4" %}
+        Volver a Noticias
+      </a>
+    </div>
+
+    {% if article.status != 'published' %}
+      <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-200">
+        Vista previa de borrador (solo visible para administradores).
+      </div>
+    {% endif %}
+
+    <!-- Header -->
+    <header class="space-y-4">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="inline-flex items-center gap-1 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+          {% if article.category %}{{ article.category.name }}{% else %}Noticias{% endif %}
+        </span>
+        {% for member in article.related_members.all %}
+          <a
+            href="{% url 'editorial:news_list' %}?integrante={{ member.slug }}"
+            class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold {{ member.badge_classes }}"
+          >
+            {{ member.stage_name }}
+          </a>
+        {% endfor %}
+      </div>
+
+      <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight leading-tight text-[#F8F9FA]">
+        {{ article.title }}
+      </h1>
+
+      {% if article.summary %}
+        <p class="text-base leading-relaxed text-[#A1A1AA]">
+          {{ article.summary }}
+        </p>
+      {% endif %}
+
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-medium text-[#A1A1AA] border-t border-[#262632]">
+        <span class="inline-flex items-center gap-1.5">
+          {% lucide_icon "calendar" "w-3.5 h-3.5 text-[#F4A7BB]" %}
+          {{ article.display_date|date:"d M Y · H:i" }}
+        </span>
+        {% if article.author %}
+          <span class="inline-flex items-center gap-1.5">
+            {% lucide_icon "user" "w-3.5 h-3.5 text-[#F4A7BB]" %}
+            Por {{ article.author.public_name }}
+          </span>
+        {% endif %}
+        {% if article.source_name or article.source_url %}
+          <span class="inline-flex items-center gap-1.5">
+            {% lucide_icon "external-link" "w-3.5 h-3.5 text-[#F4A7BB]" %}
+            {% if article.source_url %}
+              <a href="{{ article.source_url }}" target="_blank" rel="noopener noreferrer nofollow" class="text-[#F4A7BB] hover:text-[#FF007F] underline underline-offset-2">
+                Fuente: {{ article.source_name|default:"Ver fuente original" }}
+              </a>
+            {% else %}
+              Fuente: {{ article.source_name }}
+            {% endif %}
+          </span>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- Featured image -->
+    <div class="overflow-hidden rounded-2xl border border-[#262632] bg-[#121216] aspect-video">
+      {% if article.featured_image %}
+        <img
+          src="{{ article.featured_image.url }}"
+          alt="{{ article.title }}"
+          loading="eager"
+          class="h-full w-full object-cover object-center"
+        >
+      {% else %}
+        <div class="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#121216] via-[#210A18] to-[#18181F] text-[#F4A7BB]/70">
+          {% lucide_icon "newspaper" "w-12 h-12" %}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Body (Sanitized Markdown) -->
+    <div class="editorial-prose">
+      {{ article.body|render_markdown }}
+    </div>
+
+    <!-- Tags -->
+    {% if article.tags.all %}
+      <div class="flex flex-wrap items-center gap-2 pt-6 border-t border-[#262632]">
+        <span class="text-xs font-semibold uppercase tracking-wider text-[#A1A1AA] mr-1">Etiquetas:</span>
+        {% for tag in article.tags.all %}
+          <a
+            href="{% url 'editorial:news_list' %}?tag={{ tag.slug }}"
+            class="inline-flex items-center gap-1 rounded-full border border-[#262632] bg-[#18181F] px-3 py-1 text-xs font-medium text-[#A1A1AA] transition hover:border-[#FF007F]/50 hover:text-[#F4A7BB]"
+          >
+            #{{ tag.name }}
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </article>
+
+  <!-- HTMX Comments Section -->
+  <div class="max-w-3xl mx-auto">
+    {% render_comments article %}
+  </div>
+
+  <!-- Related News -->
+  {% if related_news %}
+    <section class="pt-6 border-t border-[#262632]/80 space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[#F8F9FA]">Más Noticias</h2>
+        <a href="{% url 'editorial:news_list' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-[#F4A7BB] hover:text-[#FF007F]">
+          Ver todas
+          {% lucide_icon "arrow-right" "w-4 h-4" %}
+        </a>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {% for item in related_news %}
+          <a href="{{ item.get_absolute_url }}" class="group rounded-2xl border border-[#262632] bg-[#121216] p-5 transition hover:border-[#FF007F]/60">
+            <time class="text-xs text-[#A1A1AA]">{{ item.display_date|date:"d M Y" }}</time>
+            <h3 class="mt-2 font-display text-base font-semibold text-[#F8F9FA] line-clamp-2 group-hover:text-[#F9A8D4] transition">
+              {{ item.title }}
+            </h3>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

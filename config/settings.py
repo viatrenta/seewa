@@ -40,6 +40,9 @@ SITE_TAGLINE = env("SITE_TAGLINE", default="Comunidad de fans de BLACKPINK en Es
 _raw_admin_url = env("DJANGO_ADMIN_URL", default="backstage/").strip("/")
 DJANGO_ADMIN_URL = f"{_raw_admin_url}/" if _raw_admin_url else "backstage/"
 
+# n8n Ingest API Key (optional until n8n automation is enabled)
+N8N_API_KEY = env("N8N_API_KEY", default="")
+
 # Reverse Proxy / SSL (Home Lab Nginx + Cloudflare)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 USE_X_FORWARDED_HOST = True
@@ -77,6 +80,8 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.wiki",
     "apps.accounts",
+    "apps.editorial",
+    "apps.community",
 ]
 
 SITE_ID = 1
