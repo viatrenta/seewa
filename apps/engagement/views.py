@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts.models import Badge, UserBadge
 from apps.community.models import LiveEvent
+from apps.core.security import rate_limit
 
 from .models import (
     Poll,
@@ -148,6 +149,7 @@ def poll_list_view(request):
 
 @login_required
 @require_POST
+@rate_limit("poll_vote", limit=20, period_seconds=60)
 def poll_vote_view(request, slug: str):
     poll = get_object_or_404(Poll, slug=slug)
     option_id = request.POST.get("option_id", "").strip()
@@ -228,6 +230,7 @@ def tournament_detail_view(request, slug: str):
 
 @login_required
 @require_POST
+@rate_limit("matchup_vote", limit=30, period_seconds=60)
 def matchup_vote_view(request, matchup_id: int):
     matchup = get_object_or_404(
         TournamentMatchup.objects.select_related("round", "round__tournament", "song_a", "song_b"),
@@ -310,6 +313,7 @@ def quiz_detail_view(request, slug: str):
 
 @login_required
 @require_POST
+@rate_limit("quiz_submit", limit=15, period_seconds=60)
 def quiz_submit_view(request, slug: str):
     quiz = get_object_or_404(
         Quiz.objects.filter(is_active=True).select_related("badge").prefetch_related("questions__choices"),

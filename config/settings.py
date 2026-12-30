@@ -43,6 +43,13 @@ DJANGO_ADMIN_URL = f"{_raw_admin_url}/" if _raw_admin_url else "backstage/"
 # n8n Ingest API Key (optional until n8n automation is enabled)
 N8N_API_KEY = env("N8N_API_KEY", default="")
 
+# Optional Cloudflare Turnstile (disabled when empty; ready for VPS)
+TURNSTILE_SITE_KEY = env("TURNSTILE_SITE_KEY", default="")
+TURNSTILE_SECRET_KEY = env("TURNSTILE_SECRET_KEY", default="")
+
+# Rate-limiting toggle (enabled by default)
+RATE_LIMIT_ENABLED = env.bool("RATE_LIMIT_ENABLED", default=True)
+
 # Reverse Proxy / SSL (Home Lab Nginx + Cloudflare)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 USE_X_FORWARDED_HOST = True
@@ -70,6 +77,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.sites",
+    "django.contrib.sitemaps",
     "django.contrib.humanize",
     # Third-party
     "allauth",
@@ -91,6 +99,7 @@ SITE_ID = 1
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "apps.core.middleware.AuthRateLimitMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",

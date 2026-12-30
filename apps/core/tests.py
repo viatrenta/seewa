@@ -100,3 +100,80 @@ class Phase1SmokeTests(TestCase):
         with Image.open(webp_file) as converted:
             self.assertEqual(converted.format, "WEBP")
             self.assertLessEqual(converted.width, 400)
+
+
+class Phase5SeoAndSecurityTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_members")
+        call_command("seed_discography")
+        call_command("seed_engagement")
+        cls.user = User.objects.create_user(
+            username="seo_tester",
+            email="seo@example.com",
+            password="StrongPassword123!",
+        )
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+
+    def test_robots_txt_and_sitemap_xml(self):
+        robots = self.client.get("/robots.txt")
+        self.assertEqual(robots.status_code, 200)
+        self.assertContains(robots, "Disallow: /backstage/")
+        self.assertContains(robots, "Disallow: /api/")
+        self.assertContains(robots, "Sitemap:")
+
+        sitemap = self.client.get("/sitemap.xml")
+        self.assertEqual(sitemap.status_code, 200)
+        self.assertContains(sitemap, "/wiki/")
+        self.assertContains(sitemap, "/galeria/")
+        self.assertContains(sitemap, "/comunidad/")
+
+    def test_open_graph_and_legal_pages(self):
+        home = self.client.get(reverse("core:home"))
+        self.assertEqual(home.status_code, 200)
+        self.assertContains(home, 'property="og:title"')
+        self.assertContains(home, 'name="twitter:card"')
+        self.assertContains(home, "og-default.webp")
+
+        privacy = self.client.get(reverse("core:privacy"))
+        self.assertEqual(privacy.status_code, 200)
+        terms = self.client.get(reverse("core:terms"))
+        self.assertEqual(terms.status_code, 200)
+        self.assertContains(terms, "YG Entertainment")
+
+    def test_comment_honeypot_blocks_bots(self):
+        from django.contrib.contenttypes.models import ContentType
+        from apps.community.models import Comment
+        from apps.editorial.models import NewsArticle, PublicationStatus
+
+        article = NewsArticle.objects.create(
+            title="Noticia anti-spam",
+            body="Contenido de prueba.",
+            status=PublicationStatus.PUBLISHED,
+        )
+        ct = ContentType.objects.get_for_model(NewsArticle)
+        self.client.force_login(self.user)
+
+        resp = self.client.post(
+            reverse("community:comment_create"),
+            {
+                "content_type_id": ct.id,
+                "object_id": article.id,
+                "body": "Compra barato ahora!",
+                "website_hp": "https://spam-bot.example.com",
+            },
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(Comment.objects.count(), 0)
+
+    def test_auth_rate_limit_triggers_429(self):
+        for _ in range(15):
+            resp = self.client.post("/cuentas/login/", {"login": "nobody", "password": "wrong"})
+            self.assertNotEqual(resp.status_code, 429)
+
+        blocked = self.client.post("/cuentas/login/", {"login": "nobody", "password": "wrong"})
+        self.assertEqual(blocked.status_code, 429)

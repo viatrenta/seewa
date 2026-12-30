@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}Página no encontrada (404){% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto py-12 text-center space-y-6">
+  <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-[#FF007F]/40 bg-[#FF007F]/10 text-[#F4A7BB]">
+    {% lucide_icon "sparkles" "w-8 h-8" %}
+  </div>
+  <div class="space-y-2">
+    <p class="font-display text-sm font-bold uppercase tracking-[0.25em] text-[#FF007F]">Error 404</p>
+    <h1 class="font-display text-3xl sm:text-4xl font-bold text-[#F8F9FA]">
+      No encontramos esta página
+    </h1>
+    <p class="text-sm leading-relaxed text-[#A1A1AA]">
+      El enlace puede haber cambiado o el contenido fue movido. Vuelve al inicio o usa el buscador para encontrar lo que necesitas.
+    </p>
+  </div>
+  <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+    <a
+      href="{% url 'core:home' %}"
+      class="inline-flex items-center gap-2 rounded-full bg-[#FF007F] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#E60073] shadow-[0_0_20px_rgba(255,0,127,0.25)]"
+    >
+      Volver al Inicio
+      {% lucide_icon "arrow-right" "w-4 h-4" %}
+    </a>
+    <a
+      href="{% url 'core:search' %}"
+      class="inline-flex items-center gap-2 rounded-full border border-[#262632] bg-[#121216] px-5 py-2.5 text-sm font-medium text-[#F8F9FA] transition hover:border-[#FF007F]/60"
+    >
+      Buscar en el sitio
+    </a>
+  </div>
+</div>
+{% endblock %}

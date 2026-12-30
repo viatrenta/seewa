@@ -2,6 +2,13 @@
 {% load icons community_tags %}
 
 {% block title %}{{ item.title }} · Galería{% endblock %}
+{% block meta_description %}{{ item.caption|default:item.title }}{% endblock %}
+{% block og_title %}{{ item.title }}{% endblock %}
+{% block og_description %}{{ item.caption|default:item.title }}{% endblock %}
+{% block twitter_title %}{{ item.title }}{% endblock %}
+{% block twitter_description %}{{ item.caption|default:item.title }}{% endblock %}
+{% block og_image %}{% if item.display_image_url %}{% if item.display_image_url|slice:":4" == "http" %}{{ item.display_image_url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{{ item.display_image_url }}{% endif %}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block twitter_image %}{% if item.display_image_url %}{% if item.display_image_url|slice:":4" == "http" %}{{ item.display_image_url }}{% else %}{{ request.scheme }}://{{ request.get_host }}{{ item.display_image_url }}{% endif %}{% else %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-12">

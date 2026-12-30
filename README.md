@@ -4,6 +4,8 @@ Sitio web comunidad (fandom) de **BLACKPINK** construido con **Django + PostgreS
 
 * **Especificación técnica:** `PROJECT_SPEC_v2.md`
 * **Guía visual y editorial:** `DESIGN_SYSTEM.md`
+* **API de ingesta n8n:** `docs/N8N_INGEST_API.md`
+* **Guía de despliegue Home Lab → VPS y Cloudflare R2:** `docs/DEPLOY_HOMELAB_AND_R2.md`
 
 ---
 

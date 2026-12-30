@@ -1,4 +1,7 @@
+from django.conf import settings
+from django.http import HttpResponse
 from django.shortcuts import render
+from django.urls import reverse
 
 from apps.core.search import run_global_search
 from apps.editorial.models import BlogPost, NewsArticle, PublicationStatus
@@ -103,6 +106,22 @@ def privacy_view(request):
 
 def terms_view(request):
     return render(request, "core/terms.html")
+
+
+def robots_txt_view(request):
+    admin_prefix = f"/{settings.DJANGO_ADMIN_URL.strip('/')}/"
+    sitemap_url = request.build_absolute_uri(reverse("sitemap"))
+    lines = [
+        "User-agent: *",
+        f"Disallow: {admin_prefix}",
+        "Disallow: /api/",
+        "Disallow: /cuentas/",
+        "Disallow: /cuenta/",
+        "Disallow: /buscar/",
+        "",
+        f"Sitemap: {sitemap_url}",
+    ]
+    return HttpResponse("\n".join(lines), content_type="text/plain; charset=utf-8")
 
 
 def coming_soon_view(request, section_title, section_description, phase_label):

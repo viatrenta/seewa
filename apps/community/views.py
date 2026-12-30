@@ -7,6 +7,8 @@ from django.http import HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.core.security import is_honeypot_triggered, rate_limit
+
 from .models import Comment, CommentReport, LiveEvent
 
 # Models allowed to receive comments
@@ -73,7 +75,10 @@ def _hx_toast(response, message: str, level: str = "info"):
 
 @login_required
 @require_POST
+@rate_limit("comment_create", limit=10, period_seconds=60)
 def comment_create_view(request):
+    if is_honeypot_triggered(request):
+        return HttpResponseBadRequest("Solicitud rechazada por protección anti-spam.")
     try:
         content_type_id = int(request.POST.get("content_type_id", "0"))
         object_id = int(request.POST.get("object_id", "0"))
@@ -145,6 +150,7 @@ def comment_create_view(request):
 
 @login_required
 @require_POST
+@rate_limit("comment_report", limit=15, period_seconds=60)
 def comment_report_view(request, pk: int):
     comment = get_object_or_404(Comment, pk=pk)
 

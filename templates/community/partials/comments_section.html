@@ -27,6 +27,7 @@
       {% csrf_token %}
       <input type="hidden" name="content_type_id" value="{{ content_type_id }}">
       <input type="hidden" name="object_id" value="{{ object_id }}">
+      <input type="text" name="website_hp" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
 
       <div class="flex items-center gap-3">
         {% if user.avatar %}

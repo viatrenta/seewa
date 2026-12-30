@@ -11,6 +11,7 @@ from django.utils.text import slugify
 from ninja import Router, Schema
 from ninja.security import APIKeyHeader, HttpBearer
 
+from apps.core.security import is_rate_limited
 from apps.wiki.models import Member
 
 from .models import Category, NewsArticle, Tag
@@ -65,10 +66,14 @@ class NewsIngestOut(Schema):
     message: str
 
 
+class RateLimitOut(Schema):
+    detail: str
+
+
 @router.post(
     "/ingest/",
     auth=[N8nApiKeyHeader(), N8nBearerAuth()],
-    response={200: NewsIngestOut, 201: NewsIngestOut},
+    response={200: NewsIngestOut, 201: NewsIngestOut, 429: RateLimitOut},
     summary="Ingestar noticia desde n8n",
     description=(
         "Crea una noticia en borrador (o publicada) con idempotencia por source_url "
@@ -76,6 +81,8 @@ class NewsIngestOut(Schema):
     ),
 )
 def ingest_news(request, payload: NewsIngestIn):
+    if is_rate_limited(request, "n8n_ingest", limit=60, period_seconds=60, scope="ip"):
+        return 429, RateLimitOut(detail="Rate limit excedido para la API de ingesta.")
     normalized_source_url = (payload.source_url or "").strip() or None
 
     # 1. Idempotency check by source_url
