@@ -1,0 +1,64 @@
+# ==============================================================================
+# Dockerfile.prod — BLINK Community (seewa)
+# Optimizado para Ubuntu ARM64 (Oracle OCI: 2 OCPUs, 12 GB RAM) y multi-arch
+# ==============================================================================
+
+# Stage 1: Compilación de Tailwind CSS v4 (Standalone CLI nativo ARM64/x64, sin Node.js)
+FROM debian:bookworm-slim AS tailwind-builder
+
+ARG TARGETARCH
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN ARCH="${TARGETARCH:-$(dpkg --print-architecture)}" \
+    && TW_ARCH=$([ "$ARCH" = "arm64" ] || [ "$ARCH" = "aarch64" ] && echo "arm64" || echo "x64") \
+    && curl -fsSL "https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-linux-${TW_ARCH}" -o /usr/local/bin/tailwindcss \
+    && chmod +x /usr/local/bin/tailwindcss
+
+COPY templates/ ./templates/
+COPY apps/ ./apps/
+COPY assets/ ./assets/
+
+RUN mkdir -p static/css \
+    && tailwindcss -i ./assets/css/input.css -o ./static/css/output.css --minify
+
+# ==============================================================================
+# Stage 2: Runtime Python 3.13 Slim (ARM64 nativo) + Gunicorn + WhiteNoise
+# ==============================================================================
+FROM python:3.13-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    libjpeg62-turbo \
+    libwebp7 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --upgrade pip && pip install -r requirements.txt
+
+COPY . .
+COPY --from=tailwind-builder /app/static/css/output.css /app/static/css/output.css
+
+RUN chmod +x /app/docker/entrypoint.sh \
+    && addgroup --system seewa \
+    && adduser --system --ingroup seewa seewa \
+    && mkdir -p /app/staticfiles /app/media \
+    && chown -R seewa:seewa /app
+
+USER seewa
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/robots.txt', timeout=3)" || exit 1
+
+ENTRYPOINT ["/app/docker/entrypoint.sh"]
+CMD ["sh", "-c", "gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers ${GUNICORN_WORKERS:-4} --threads ${GUNICORN_THREADS:-2} --max-requests 1000 --max-requests-jitter 100 --timeout 60 --forwarded-allow-ips='*' --access-logfile - --error-logfile -"]

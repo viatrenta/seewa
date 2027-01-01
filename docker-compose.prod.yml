@@ -1,0 +1,55 @@
+# ==============================================================================
+# Producción — BLINK Community (seewa) en Ubuntu ARM64 (Oracle OCI)
+# Detrás de Nginx central + Cloudflare Full Strict en red externa `proxy_net`
+# Sin puertos expuestos al host.
+# ==============================================================================
+
+services:
+  seewa-db:
+    image: postgres:16-alpine
+    container_name: seewa_db
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-seewa_db}
+      POSTGRES_USER: ${POSTGRES_USER:-seewa_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD es obligatorio en .env}
+    volumes:
+      - seewa_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-seewa_user} -d ${POSTGRES_DB:-seewa_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - seewa_internal
+
+  seewa-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: seewa_web
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-seewa_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD es obligatorio en .env}@seewa-db:5432/${POSTGRES_DB:-seewa_db}
+    volumes:
+      - seewa_media_data:/app/media
+    depends_on:
+      seewa-db:
+        condition: service_healthy
+    networks:
+      - seewa_internal
+      - proxy_net
+
+volumes:
+  seewa_postgres_data:
+  seewa_media_data:
+
+networks:
+  seewa_internal:
+    driver: bridge
+  proxy_net:
+    external: true
