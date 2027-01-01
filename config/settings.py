@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import environ
+from django.templatetags.static import static
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -194,7 +195,7 @@ EMAIL_USE_TLS = env("EMAIL_USE_TLS")
 # Internationalization
 # ==============================================================================
 LANGUAGE_CODE = "es"
-TIME_ZONE = "UTC"
+TIME_ZONE = env("DJANGO_TIME_ZONE", default="America/Mexico_City")
 USE_I18N = True
 USE_TZ = True
 
@@ -260,6 +261,9 @@ UNFOLD = {
     "SITE_HEADER": f"{SITE_NAME} · Backstage",
     "SITE_SUBHEADER": "Panel Editorial y Comunidad",
     "THEME": "dark",
+    "STYLES": [
+        lambda request: static("css/admin-overrides.css"),
+    ],
     "COLORS": {
         "primary": {
             "50": "255 240 247",

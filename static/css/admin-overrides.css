@@ -1,0 +1,35 @@
+/* ==========================================================================
+   BLINK Community (seewa) — Django Unfold Dark Mode Overrides
+   Fixes native <select>/<option> dropdown readability in Windows browsers
+   (including the bulk actions dropdown at the bottom of changelists).
+   ========================================================================== */
+
+:root,
+html,
+select {
+  color-scheme: dark;
+}
+
+select,
+select[name="action"] {
+  background-color: #121216 !important;
+  color: #f8f9fa !important;
+}
+
+select option,
+select optgroup,
+select[name="action"] option,
+select[name="action"] optgroup {
+  background-color: #121216 !important;
+  color: #f8f9fa !important;
+}
+
+select option:hover,
+select option:focus,
+select option:checked,
+select[name="action"] option:hover,
+select[name="action"] option:focus,
+select[name="action"] option:checked {
+  background-color: #ff007f !important;
+  color: #ffffff !important;
+}
