@@ -3,6 +3,7 @@
 from django.db import connection
 from django.db.models import Q
 
+from apps.community.models import ScheduleEvent
 from apps.editorial.models import BlogPost, NewsArticle, PublicationStatus
 from apps.media_hub.models import MediaItem
 from apps.wiki.models import Album, Era, Member, Song
@@ -44,6 +45,7 @@ def run_global_search(query: str) -> dict:
             "albums": [],
             "songs": [],
             "media_results": [],
+            "schedule_results": [],
             "total_results": 0,
             "using_postgres_fts": _is_postgres(),
         }
@@ -175,6 +177,29 @@ def run_global_search(query: str) -> dict:
         else list(media_base.filter(media_q)[:12])
     )
 
+    # 8. Schedule Calendar: ScheduleEvent
+    schedule_base = (
+        ScheduleEvent.objects.filter(is_published=True)
+        .select_related("live_event")
+        .prefetch_related("members")
+    )
+    schedule_q = (
+        Q(title__icontains=clean_query)
+        | Q(location__icontains=clean_query)
+        | Q(description__icontains=clean_query)
+    )
+    schedule_results = (
+        _postgres_fts(
+            schedule_base,
+            [("title", "A"), ("location", "B"), ("description", "C")],
+            clean_query,
+            schedule_q,
+            limit=12,
+        )
+        if use_pg
+        else list(schedule_base.filter(schedule_q)[:12])
+    )
+
     total = (
         len(news_results)
         + len(blog_results)
@@ -183,6 +208,7 @@ def run_global_search(query: str) -> dict:
         + len(albums)
         + len(songs)
         + len(media_results)
+        + len(schedule_results)
     )
 
     return {
@@ -193,6 +219,7 @@ def run_global_search(query: str) -> dict:
         "albums": albums,
         "songs": songs,
         "media_results": media_results,
+        "schedule_results": schedule_results,
         "total_results": total,
         "using_postgres_fts": use_pg,
     }

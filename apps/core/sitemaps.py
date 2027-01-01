@@ -18,6 +18,7 @@ class StaticViewSitemap(Sitemap):
             "core:home",
             "editorial:news_list",
             "editorial:blog_list",
+            "schedule_calendar",
             "wiki:home",
             "wiki:discography",
             "media_hub:gallery_list",

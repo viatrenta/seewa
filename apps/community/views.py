@@ -1,15 +1,20 @@
+import calendar
+import datetime
 import json
+from collections import OrderedDict
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Prefetch
+from django.db.models import Count, Prefetch, Q
 from django.http import HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.core.security import is_honeypot_triggered, rate_limit
+from apps.wiki.models import Member
 
-from .models import Comment, CommentReport, LiveEvent
+from .models import Comment, CommentReport, LiveEvent, ScheduleEvent
 
 # Models allowed to receive comments
 ALLOWED_COMMENT_MODELS = {
@@ -247,30 +252,220 @@ def comment_delete_view(request, pk: int):
     return redirect(request.META.get("HTTP_REFERER", "/"))
 
 
-def live_event_detail_view(request, slug: str):
-    event = get_object_or_404(LiveEvent, slug=slug)
-    content_type = ContentType.objects.get_for_model(LiveEvent)
-    comments_ctx = build_comments_context(request, content_type, event.pk)
-    return render(
-        request,
-        "community/live_event_detail.html",
-        {
-            "event": event,
-            **comments_ctx,
-        },
-    )
+SPANISH_MONTHS = [
+    "",
+    "Enero",
+    "Febrero",
+    "Marzo",
+    "Abril",
+    "Mayo",
+    "Junio",
+    "Julio",
+    "Agosto",
+    "Septiembre",
+    "Octubre",
+    "Noviembre",
+    "Diciembre",
+]
+
+SPANISH_MONTHS_SHORT = [
+    "",
+    "ENE",
+    "FEB",
+    "MAR",
+    "ABR",
+    "MAY",
+    "JUN",
+    "JUL",
+    "AGO",
+    "SEP",
+    "OCT",
+    "NOV",
+    "DIC",
+]
+
+WEEKDAYS_SHORT = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
 
 
-def live_event_feed_view(request, slug: str):
-    """Lightweight HTMX polling endpoint (every 12s) returning only the live comments list."""
-    event = get_object_or_404(LiveEvent, slug=slug)
-    content_type = ContentType.objects.get_for_model(LiveEvent)
-    comments_ctx = build_comments_context(request, content_type, event.pk)
-    return render(
-        request,
-        "community/partials/live_event_feed.html",
-        {
-            "event": event,
-            **comments_ctx,
-        },
+def _parse_int(raw_value, default: int, min_val: int, max_val: int) -> int:
+    try:
+        parsed = int(raw_value)
+    except (TypeError, ValueError):
+        return default
+    return max(min_val, min(max_val, parsed))
+
+
+def schedule_calendar_view(request):
+    """Calendario híbrido de actividades de BLACKPINK (Confirmadas y Rumores)."""
+    today = timezone.localdate()
+
+    view_mode = request.GET.get("view", "calendar").strip().lower()
+    if view_mode not in ("calendar", "list"):
+        view_mode = "calendar"
+
+    scope = request.GET.get("scope", "upcoming").strip().lower()
+    if scope not in ("upcoming", "all"):
+        scope = "upcoming"
+
+    year = _parse_int(request.GET.get("year"), today.year, 2016, 2035)
+    month = _parse_int(request.GET.get("month"), today.month, 1, 12)
+
+    status_filter = request.GET.get("status", "").strip().lower()
+    valid_statuses = {choice[0] for choice in ScheduleEvent.Status.choices}
+    if status_filter not in valid_statuses:
+        status_filter = ""
+
+    category_filter = request.GET.get("category", "").strip().lower()
+    valid_categories = {choice[0] for choice in ScheduleEvent.Category.choices}
+    if category_filter not in valid_categories:
+        category_filter = ""
+
+    member_filter = request.GET.get("member", "").strip().lower()
+
+    base_qs = (
+        ScheduleEvent.objects.filter(is_published=True)
+        .select_related("live_event")
+        .prefetch_related("members")
+        .order_by("event_date", "event_time", "title")
     )
+
+    if status_filter:
+        base_qs = base_qs.filter(status=status_filter)
+    if category_filter:
+        base_qs = base_qs.filter(category=category_filter)
+    if member_filter == "ot4":
+        base_qs = base_qs.annotate(_member_count=Count("members")).filter(
+            Q(_member_count=0) | Q(_member_count__gte=4)
+        )
+    elif member_filter:
+        base_qs = base_qs.filter(members__slug=member_filter).distinct()
+
+    # Month boundaries & navigation
+    last_day_num = calendar.monthrange(year, month)[1]
+    first_day = datetime.date(year, month, 1)
+    last_day = datetime.date(year, month, last_day_num)
+
+    if month == 1:
+        prev_year, prev_month = year - 1, 12
+    else:
+        prev_year, prev_month = year, month - 1
+
+    if month == 12:
+        next_year, next_month = year + 1, 1
+    else:
+        next_year, next_month = year, month + 1
+
+    # Optional pre-selected day (e.g., from global search link)
+    selected_day_iso = ""
+    raw_day = request.GET.get("day", "").strip()
+    if raw_day.isdigit():
+        day_num = int(raw_day)
+        if 1 <= day_num <= last_day_num:
+            selected_day_iso = datetime.date(year, month, day_num).isoformat()
+
+    # Events overlapping the displayed month
+    month_events = list(
+        base_qs.filter(event_date__lte=last_day).filter(
+            Q(end_date__gte=first_day) | Q(end_date__isnull=True, event_date__gte=first_day)
+        )
+    )
+
+    events_by_day: dict[datetime.date, list[ScheduleEvent]] = {}
+    for ev in month_events:
+        ev_start = max(ev.event_date, first_day)
+        ev_end = min(ev.end_date or ev.event_date, last_day)
+        covered_isos = []
+        cursor = ev_start
+        while cursor <= ev_end:
+            events_by_day.setdefault(cursor, []).append(ev)
+            covered_isos.append(cursor.isoformat())
+            cursor += datetime.timedelta(days=1)
+        ev.covered_dates_csv = "," + ",".join(covered_isos) + ","
+        ev.month_short = SPANISH_MONTHS_SHORT[ev.event_date.month]
+        ev.member_list = list(ev.members.all())
+
+    cal = calendar.Calendar(firstweekday=0)
+    calendar_weeks = []
+    day_labels_map = {}
+    for week in cal.monthdatescalendar(year, month):
+        week_cells = []
+        for cell_date in week:
+            in_month = cell_date.month == month
+            cell_events = events_by_day.get(cell_date, []) if in_month else []
+            iso = cell_date.isoformat()
+            if in_month:
+                day_labels_map[iso] = f"{cell_date.day} de {SPANISH_MONTHS[month]} {year}"
+            week_cells.append(
+                {
+                    "date": cell_date,
+                    "day": cell_date.day,
+                    "iso": iso,
+                    "in_month": in_month,
+                    "is_today": cell_date == today,
+                    "events": cell_events,
+                    "has_confirmed": any(e.is_confirmed for e in cell_events),
+                    "has_rumor": any(e.is_rumor for e in cell_events),
+                    "has_cancelled": any(e.is_cancelled for e in cell_events),
+                }
+            )
+        calendar_weeks.append(week_cells)
+
+    # Chronological list view grouped by Year -> Month -> Day
+    grouped_years = []
+    list_total_count = 0
+    if view_mode == "list":
+        list_qs = base_qs
+        if scope == "upcoming":
+            list_qs = list_qs.filter(Q(event_date__gte=today) | Q(end_date__gte=today))
+        list_events = list(list_qs[:200])
+        list_total_count = len(list_events)
+
+        years_map: OrderedDict[int, OrderedDict[int, list[ScheduleEvent]]] = OrderedDict()
+        for ev in list_events:
+            ev.month_short = SPANISH_MONTHS_SHORT[ev.event_date.month]
+            ev.member_list = list(ev.members.all())
+            y = ev.event_date.year
+            m = ev.event_date.month
+            years_map.setdefault(y, OrderedDict()).setdefault(m, []).append(ev)
+
+        for y, months_dict in years_map.items():
+            months_list = [
+                {
+                    "month": m,
+                    "month_name": SPANISH_MONTHS[m],
+                    "events": evs,
+                }
+                for m, evs in months_dict.items()
+            ]
+            grouped_years.append({"year": y, "months": months_list})
+
+    context = {
+        "view_mode": view_mode,
+        "scope": scope,
+        "year": year,
+        "month": month,
+        "month_name": SPANISH_MONTHS[month],
+        "today": today,
+        "prev_year": prev_year,
+        "prev_month": prev_month,
+        "next_year": next_year,
+        "next_month": next_month,
+        "weekdays_short": WEEKDAYS_SHORT,
+        "calendar_weeks": calendar_weeks,
+        "month_events": month_events,
+        "selected_day_iso": selected_day_iso,
+        "day_labels_json": json.dumps(day_labels_map),
+        "grouped_years": grouped_years,
+        "list_total_count": list_total_count,
+        "status_filter": status_filter,
+        "category_filter": category_filter,
+        "member_filter": member_filter,
+        "status_choices": ScheduleEvent.Status.choices,
+        "category_choices": ScheduleEvent.Category.choices,
+        "members": Member.objects.all(),
+    }
+
+    if getattr(request, "htmx", False):
+        return render(request, "community/partials/calendar_content.html", context)
+
+    return render(request, "community/calendar.html", context)

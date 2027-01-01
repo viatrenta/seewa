@@ -3,7 +3,7 @@ from django.db.models import Count
 from unfold.admin import ModelAdmin
 from unfold.decorators import display
 
-from .models import Comment, CommentReport, LiveEvent
+from .models import Comment, CommentReport, LiveEvent, ScheduleEvent
 
 
 @admin.register(Comment)
@@ -135,3 +135,68 @@ class LiveEventAdmin(ModelAdmin):
             },
         ),
     )
+
+
+@admin.register(ScheduleEvent)
+class ScheduleEventAdmin(ModelAdmin):
+    list_display = (
+        "event_date",
+        "title",
+        "show_status",
+        "category",
+        "location",
+        "is_published",
+    )
+    list_filter = ("status", "category", "is_published", "event_date", "members")
+    list_editable = ("is_published",)
+    search_fields = ("title", "location", "description")
+    prepopulated_fields = {"slug": ("title",)}
+    filter_horizontal = ("members",)
+    date_hierarchy = "event_date"
+    actions = ("mark_as_confirmed", "mark_as_rumor", "mark_as_cancelled")
+    fieldsets = (
+        (
+            "Información Principal",
+            {
+                "fields": ("title", "slug", "status", "category", "is_published"),
+            },
+        ),
+        (
+            "Fecha, Hora y Lugar",
+            {
+                "fields": ("event_date", "end_date", "event_time", "timezone_label", "location"),
+            },
+        ),
+        (
+            "Integrantes y Detalles",
+            {
+                "fields": ("members", "description", "source_url", "live_event"),
+            },
+        ),
+    )
+
+    @display(
+        description="Estado",
+        label={
+            ScheduleEvent.Status.CONFIRMED: "success",
+            ScheduleEvent.Status.RUMOR: "warning",
+            ScheduleEvent.Status.CANCELLED: "danger",
+        },
+    )
+    def show_status(self, obj):
+        return obj.status, obj.get_status_display()
+
+    @admin.action(description="Marcar seleccionadas como Confirmado")
+    def mark_as_confirmed(self, request, queryset):
+        count = queryset.update(status=ScheduleEvent.Status.CONFIRMED)
+        self.message_user(request, f"{count} actividad(es) marcada(s) como Confirmado.")
+
+    @admin.action(description="Marcar seleccionadas como Rumor")
+    def mark_as_rumor(self, request, queryset):
+        count = queryset.update(status=ScheduleEvent.Status.RUMOR)
+        self.message_user(request, f"{count} actividad(es) marcada(s) como Rumor.")
+
+    @admin.action(description="Marcar seleccionadas como Cancelado / Pospuesto")
+    def mark_as_cancelled(self, request, queryset):
+        count = queryset.update(status=ScheduleEvent.Status.CANCELLED)
+        self.message_user(request, f"{count} actividad(es) marcada(s) como Cancelado / Pospuesto.")

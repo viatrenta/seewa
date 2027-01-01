@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load icons %}
+
+{% block title %}Calendario de Actividades{% endblock %}
+{% block meta_description %}Agenda y calendario de conciertos, lanzamientos, programas, entregas de premios y rumores de BLACKPINK en {{ SITE_NAME }}.{% endblock %}
+
+{% block content %}
+<div class="space-y-10">
+  <!-- Header -->
+  <header class="space-y-3">
+    <span class="inline-flex items-center gap-1.5 rounded-full border border-[#FF007F]/30 bg-[#FF007F]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#F4A7BB]">
+      {% lucide_icon "calendar" "w-3.5 h-3.5" %}
+      Agenda BLACKPINK
+    </span>
+    <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#F8F9FA]">
+      Calendario de Actividades
+    </h1>
+    <p class="max-w-2xl text-sm sm:text-base leading-relaxed text-[#A1A1AA]">
+      Consulta conciertos, lanzamientos, apariciones en programas, entregas de premios y fechas clave. Distingue de un vistazo los eventos <span class="text-[#F9A8D4] font-medium">confirmados</span> de los <span class="text-amber-300 font-medium">rumores</span>.
+    </p>
+  </header>
+
+  {% include "community/partials/calendar_content.html" %}
+</div>
+{% endblock %}

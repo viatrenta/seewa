@@ -1,10 +1,12 @@
+import datetime
+
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.community.models import Comment, CommentReport
+from apps.community.models import Comment, CommentReport, ScheduleEvent
 from apps.editorial.models import NewsArticle, PublicationStatus
 from apps.wiki.models import Member
 
@@ -149,3 +151,106 @@ class CommunityCommentsHtmxTests(TestCase):
         self.assertEqual(resp_ok.status_code, 200)
         comment.refresh_from_db()
         self.assertEqual(comment.status, Comment.Status.HIDDEN)
+
+
+class ScheduleCalendarTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_members")
+        cls.lisa = Member.objects.get(slug="lisa")
+        cls.jennie = Member.objects.get(slug="jennie")
+
+        cls.confirmed_concert = ScheduleEvent.objects.create(
+            title="BLACKPINK World Tour Seúl",
+            event_date=datetime.date(2027, 5, 15),
+            end_date=datetime.date(2027, 5, 16),
+            event_time=datetime.time(19, 0),
+            timezone_label="KST",
+            status=ScheduleEvent.Status.CONFIRMED,
+            category=ScheduleEvent.Category.CONCERT,
+            location="Gocheok Sky Dome, Seúl",
+            description="Fechas confirmadas de la gira mundial.",
+            is_published=True,
+        )
+
+        cls.rumor_award = ScheduleEvent.objects.create(
+            title="Presentación especial en MAMA Awards",
+            event_date=datetime.date(2027, 5, 22),
+            status=ScheduleEvent.Status.RUMOR,
+            category=ScheduleEvent.Category.AWARD_SHOW,
+            location="Osaka, Japón",
+            description="Rumor de aparición especial en la gala.",
+            is_published=True,
+        )
+        cls.rumor_award.members.add(cls.lisa)
+
+        cls.hidden_event = ScheduleEvent.objects.create(
+            title="Evento borrador oculto",
+            event_date=datetime.date(2027, 5, 25),
+            status=ScheduleEvent.Status.RUMOR,
+            category=ScheduleEvent.Category.OTHER,
+            is_published=False,
+        )
+
+    def test_calendar_month_view_renders_confirmed_and_rumor_and_hides_unpublished(self):
+        url = reverse("schedule_calendar")
+        resp = self.client.get(url, {"year": 2027, "month": 5})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "BLACKPINK World Tour Seúl")
+        self.assertContains(resp, "Presentación especial en MAMA Awards")
+        self.assertContains(resp, "Confirmado")
+        self.assertContains(resp, "Rumor")
+        self.assertNotContains(resp, "Evento borrador oculto")
+
+    def test_calendar_htmx_filters_by_status_category_and_member(self):
+        url = reverse("schedule_calendar")
+
+        # Filter by rumor only
+        resp_rumor = self.client.get(
+            url,
+            {"year": 2027, "month": 5, "status": "rumor"},
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertEqual(resp_rumor.status_code, 200)
+        self.assertTemplateUsed(resp_rumor, "community/partials/calendar_content.html")
+        self.assertContains(resp_rumor, "Presentación especial en MAMA Awards")
+        self.assertNotContains(resp_rumor, "BLACKPINK World Tour Seúl")
+
+        # Filter by member (lisa)
+        resp_lisa = self.client.get(
+            url,
+            {"year": 2027, "month": 5, "member": "lisa"},
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertEqual(resp_lisa.status_code, 200)
+        self.assertContains(resp_lisa, "Presentación especial en MAMA Awards")
+        self.assertNotContains(resp_lisa, "BLACKPINK World Tour Seúl")
+
+        # Filter by OT4 (group events without specific single members)
+        resp_ot4 = self.client.get(
+            url,
+            {"year": 2027, "month": 5, "member": "ot4"},
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertEqual(resp_ot4.status_code, 200)
+        self.assertContains(resp_ot4, "BLACKPINK World Tour Seúl")
+        self.assertNotContains(resp_ot4, "Presentación especial en MAMA Awards")
+
+    def test_calendar_list_view_groups_by_year_and_month(self):
+        url = reverse("schedule_calendar")
+        resp = self.client.get(url, {"view": "list", "scope": "all"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "2027")
+        self.assertContains(resp, "Mayo 2027")
+        self.assertContains(resp, "BLACKPINK World Tour Seúl")
+        self.assertContains(resp, "Presentación especial en MAMA Awards")
+
+    def test_schedule_events_appear_in_global_search(self):
+        resp = self.client.get(reverse("core:search"), {"q": "Gocheok"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Calendario de Actividades")
+        self.assertContains(resp, "BLACKPINK World Tour Seúl")
+
+        resp_hidden = self.client.get(reverse("core:search"), {"q": "borrador oculto"})
+        self.assertEqual(resp_hidden.status_code, 200)
+        self.assertNotContains(resp_hidden, "Evento borrador oculto")

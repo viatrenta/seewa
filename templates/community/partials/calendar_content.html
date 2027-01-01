@@ -1,0 +1,346 @@
+{% load icons %}
+<div
+  id="calendar-content"
+  x-data="{
+    selectedDay: '{{ selected_day_iso }}',
+    dayLabels: {{ day_labels_json }},
+    toggleDay(iso) {
+      this.selectedDay = (this.selectedDay === iso) ? '' : iso;
+    }
+  }"
+  class="space-y-8 [.htmx-request_&]:opacity-50 transition-opacity duration-150"
+>
+  <!-- Controls & Filters Bar -->
+  <div class="rounded-2xl border border-[#262632] bg-[#121216] p-5 sm:p-6 space-y-5">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <!-- View Mode Toggle -->
+      <div class="inline-flex items-center rounded-full border border-[#262632] bg-[#0B0B0F] p-1 self-start">
+        <a
+          href="{% url 'schedule_calendar' %}?view=calendar&year={{ year }}&month={{ month }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+          hx-get="{% url 'schedule_calendar' %}?view=calendar&year={{ year }}&month={{ month }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+          hx-target="#calendar-content"
+          hx-swap="outerHTML"
+          hx-push-url="true"
+          class="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition {% if view_mode == 'calendar' %}bg-[#FF007F] text-white shadow-[0_0_16px_rgba(255,0,127,0.3)]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
+        >
+          {% lucide_icon "calendar" "w-3.5 h-3.5" %}
+          Calendario
+        </a>
+        <a
+          href="{% url 'schedule_calendar' %}?view=list&scope={{ scope }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+          hx-get="{% url 'schedule_calendar' %}?view=list&scope={{ scope }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+          hx-target="#calendar-content"
+          hx-swap="outerHTML"
+          hx-push-url="true"
+          class="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition {% if view_mode == 'list' %}bg-[#FF007F] text-white shadow-[0_0_16px_rgba(255,0,127,0.3)]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
+        >
+          {% lucide_icon "list" "w-3.5 h-3.5" %}
+          Lista (Año / Mes / Día)
+        </a>
+      </div>
+
+      <!-- Month Navigator (Calendar mode) OR Scope Toggle (List mode) -->
+      {% if view_mode == "calendar" %}
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a
+            href="{% url 'schedule_calendar' %}?view=calendar&year={{ prev_year }}&month={{ prev_month }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+            hx-get="{% url 'schedule_calendar' %}?view=calendar&year={{ prev_year }}&month={{ prev_month }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+            hx-target="#calendar-content"
+            hx-swap="outerHTML"
+            hx-push-url="true"
+            aria-label="Mes anterior"
+            class="inline-flex items-center justify-center rounded-full border border-[#262632] bg-[#0B0B0F] p-2 text-[#A1A1AA] transition hover:border-[#FF007F]/60 hover:text-[#F8F9FA]"
+          >
+            {% lucide_icon "chevron-left" "w-4 h-4" %}
+          </a>
+          <span class="min-w-[160px] text-center font-display text-base sm:text-lg font-bold text-[#F8F9FA]">
+            {{ month_name }} {{ year }}
+          </span>
+          <a
+            href="{% url 'schedule_calendar' %}?view=calendar&year={{ next_year }}&month={{ next_month }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+            hx-get="{% url 'schedule_calendar' %}?view=calendar&year={{ next_year }}&month={{ next_month }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+            hx-target="#calendar-content"
+            hx-swap="outerHTML"
+            hx-push-url="true"
+            aria-label="Mes siguiente"
+            class="inline-flex items-center justify-center rounded-full border border-[#262632] bg-[#0B0B0F] p-2 text-[#A1A1AA] transition hover:border-[#FF007F]/60 hover:text-[#F8F9FA]"
+          >
+            {% lucide_icon "chevron-right" "w-4 h-4" %}
+          </a>
+          {% if year != today.year or month != today.month %}
+            <a
+              href="{% url 'schedule_calendar' %}?view=calendar&year={{ today.year }}&month={{ today.month }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+              hx-get="{% url 'schedule_calendar' %}?view=calendar&year={{ today.year }}&month={{ today.month }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+              hx-target="#calendar-content"
+              hx-swap="outerHTML"
+              hx-push-url="true"
+              class="rounded-full border border-[#262632] bg-[#18181F] px-3 py-1.5 text-xs font-medium text-[#F4A7BB] transition hover:border-[#FF007F]/60"
+            >
+              Hoy
+            </a>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="inline-flex items-center gap-2">
+          <a
+            href="{% url 'schedule_calendar' %}?view=list&scope=upcoming{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+            hx-get="{% url 'schedule_calendar' %}?view=list&scope=upcoming{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+            hx-target="#calendar-content"
+            hx-swap="outerHTML"
+            hx-push-url="true"
+            class="rounded-full border px-3.5 py-1.5 text-xs font-semibold transition {% if scope == 'upcoming' %}border-[#FF007F]/60 bg-[#FF007F]/15 text-[#F9A8D4]{% else %}border-[#262632] bg-[#0B0B0F] text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
+          >
+            Próximas fechas
+          </a>
+          <a
+            href="{% url 'schedule_calendar' %}?view=list&scope=all{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+            hx-get="{% url 'schedule_calendar' %}?view=list&scope=all{% if status_filter %}&status={{ status_filter }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}{% if member_filter %}&member={{ member_filter }}{% endif %}"
+            hx-target="#calendar-content"
+            hx-swap="outerHTML"
+            hx-push-url="true"
+            class="rounded-full border px-3.5 py-1.5 text-xs font-semibold transition {% if scope == 'all' %}border-[#FF007F]/60 bg-[#FF007F]/15 text-[#F9A8D4]{% else %}border-[#262632] bg-[#0B0B0F] text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
+          >
+            Todas (histórico)
+          </a>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Filter Form (HTMX auto-submit on change) -->
+    <form
+      hx-get="{% url 'schedule_calendar' %}"
+      hx-target="#calendar-content"
+      hx-swap="outerHTML"
+      hx-push-url="true"
+      hx-trigger="change"
+      class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-[#262632]"
+    >
+      <input type="hidden" name="view" value="{{ view_mode }}">
+      <input type="hidden" name="year" value="{{ year }}">
+      <input type="hidden" name="month" value="{{ month }}">
+      <input type="hidden" name="scope" value="{{ scope }}">
+
+      <div>
+        <label for="cal-status" class="block text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+          Estado
+        </label>
+        <select
+          id="cal-status"
+          name="status"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-3.5 py-2 text-sm text-[#F8F9FA] focus:border-[#FF007F] focus:outline-none"
+        >
+          <option value="">Todos (Confirmados y Rumores)</option>
+          {% for val, label in status_choices %}
+            <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="cal-category" class="block text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+          Tipo de actividad
+        </label>
+        <select
+          id="cal-category"
+          name="category"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-3.5 py-2 text-sm text-[#F8F9FA] focus:border-[#FF007F] focus:outline-none"
+        >
+          <option value="">Todas las categorías</option>
+          {% for val, label in category_choices %}
+            <option value="{{ val }}" {% if category_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="cal-member" class="block text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
+          Integrante
+        </label>
+        <select
+          id="cal-member"
+          name="member"
+          class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] px-3.5 py-2 text-sm text-[#F8F9FA] focus:border-[#FF007F] focus:outline-none"
+        >
+          <option value="">Todas</option>
+          <option value="ot4" {% if member_filter == "ot4" %}selected{% endif %}>OT4 · BLACKPINK (Grupo)</option>
+          {% for member in members %}
+            <option value="{{ member.slug }}" {% if member_filter == member.slug %}selected{% endif %}>{{ member.stage_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </form>
+
+    <!-- Color Legend -->
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 border-t border-[#262632]/70 text-xs text-[#A1A1AA]">
+      <span class="font-semibold uppercase tracking-wider text-[11px] text-[#71717A]">Leyenda:</span>
+      <span class="inline-flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-[#FF007F] shadow-[0_0_8px_rgba(255,0,127,0.7)]"></span>
+        <span class="text-[#F8F9FA] font-medium">Confirmado</span>
+      </span>
+      <span class="inline-flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+        <span class="text-amber-300 font-medium">Rumor</span>
+      </span>
+      <span class="inline-flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-[#71717A]"></span>
+        <span>Cancelado / Pospuesto</span>
+      </span>
+    </div>
+  </div>
+
+  {% if view_mode == "calendar" %}
+    <!-- Monthly Calendar Grid -->
+    <div class="overflow-hidden rounded-2xl border border-[#262632] bg-[#121216]">
+      <!-- Weekday Headers -->
+      <div class="grid grid-cols-7 border-b border-[#262632] bg-[#0B0B0F]">
+        {% for wd in weekdays_short %}
+          <div class="py-3 text-center text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
+            {{ wd }}
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Weeks -->
+      <div class="divide-y divide-[#262632]">
+        {% for week in calendar_weeks %}
+          <div class="grid grid-cols-7 divide-x divide-[#262632]">
+            {% for cell in week %}
+              {% if cell.in_month %}
+                <div
+                  {% if cell.events %}
+                    @click="toggleDay('{{ cell.iso }}')"
+                    role="button"
+                    tabindex="0"
+                    @keydown.enter="toggleDay('{{ cell.iso }}')"
+                  {% endif %}
+                  :class="selectedDay === '{{ cell.iso }}' ? 'bg-[#FF007F]/12 ring-1 ring-inset ring-[#FF007F]' : '{% if cell.events %}hover:bg-[#18181F] cursor-pointer{% endif %}'"
+                  class="min-h-[68px] sm:min-h-[108px] p-2 sm:p-2.5 flex flex-col justify-between transition"
+                >
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="inline-flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full text-xs sm:text-sm font-semibold {% if cell.is_today %}bg-[#FF007F] text-white shadow-[0_0_12px_rgba(255,0,127,0.5)]{% else %}text-[#F8F9FA]{% endif %}">
+                      {{ cell.day }}
+                    </span>
+                    {% if cell.events %}
+                      <!-- Mobile indicator dots -->
+                      <span class="flex sm:hidden items-center gap-1">
+                        {% if cell.has_confirmed %}<span class="h-2 w-2 rounded-full bg-[#FF007F]"></span>{% endif %}
+                        {% if cell.has_rumor %}<span class="h-2 w-2 rounded-full bg-amber-400"></span>{% endif %}
+                        {% if cell.has_cancelled %}<span class="h-2 w-2 rounded-full bg-[#71717A]"></span>{% endif %}
+                      </span>
+                    {% endif %}
+                  </div>
+
+                  {% if cell.events %}
+                    <!-- Desktop compact event chips -->
+                    <div class="hidden sm:flex flex-col gap-1 mt-1.5">
+                      {% for ev in cell.events|slice:":2" %}
+                        <span class="block truncate rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-tight {{ ev.status_badge_classes }}">
+                          {{ ev.title }}
+                        </span>
+                      {% endfor %}
+                      {% if cell.events|length > 2 %}
+                        <span class="text-[10px] font-semibold text-[#A1A1AA] pl-1">
+                          +{{ cell.events|length|add:"-2" }} más
+                        </span>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                </div>
+              {% else %}
+                <div class="min-h-[68px] sm:min-h-[108px] bg-[#0B0B0F]/60 p-2 sm:p-2.5">
+                  <span class="text-xs text-[#52525B]">{{ cell.day }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Activities Below Calendar -->
+    <section class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-display text-lg sm:text-xl font-bold uppercase tracking-wider text-[#F8F9FA]">
+          <span x-show="!selectedDay">
+            Actividades de {{ month_name }} {{ year }}
+            <span class="ml-1.5 text-sm font-normal text-[#A1A1AA]">({{ month_events|length }})</span>
+          </span>
+          <span x-show="selectedDay" x-cloak>
+            Actividades del <span class="text-[#F4A7BB]" x-text="dayLabels[selectedDay] || selectedDay"></span>
+          </span>
+        </h2>
+
+        <button
+          type="button"
+          x-show="selectedDay"
+          x-cloak
+          @click="selectedDay = ''"
+          class="inline-flex items-center gap-1.5 rounded-full border border-[#262632] bg-[#121216] px-3.5 py-1.5 text-xs font-medium text-[#F4A7BB] transition hover:border-[#FF007F]/60 hover:text-[#F9A8D4]"
+        >
+          {% lucide_icon "x" "w-3.5 h-3.5" %}
+          Ver todo {{ month_name }}
+        </button>
+      </div>
+
+      {% if month_events %}
+        <div class="space-y-4">
+          {% for event in month_events %}
+            {% include "community/partials/schedule_event_card.html" with event=event filter_by_day=True %}
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-12 text-center">
+          <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#18181F] text-[#F4A7BB]">
+            {% lucide_icon "calendar" "w-6 h-6" %}
+          </div>
+          <h3 class="font-display text-base font-semibold text-[#F8F9FA]">
+            No hay actividades registradas en {{ month_name }} {{ year }}
+          </h3>
+          <p class="mt-1 max-w-md text-sm text-[#A1A1AA]">
+            Prueba navegando a otro mes, limpiando los filtros o cambiando a la vista de lista para ver todas las próximas fechas.
+          </p>
+        </div>
+      {% endif %}
+    </section>
+  {% else %}
+    <!-- Chronological List View (Year -> Month -> Day) -->
+    <section class="space-y-10">
+      {% if grouped_years %}
+        {% for year_group in grouped_years %}
+          <div class="space-y-6">
+            <div class="flex items-center gap-3">
+              <h2 class="font-display text-2xl font-bold text-[#F8F9FA]">{{ year_group.year }}</h2>
+              <div class="h-px flex-1 bg-[#262632]"></div>
+            </div>
+
+            {% for month_group in year_group.months %}
+              <div class="space-y-4">
+                <h3 class="font-display text-sm font-bold uppercase tracking-widest text-[#F4A7BB]">
+                  {{ month_group.month_name }} {{ year_group.year }}
+                  <span class="ml-1 text-xs font-normal text-[#A1A1AA]">({{ month_group.events|length }})</span>
+                </h3>
+                <div class="space-y-4">
+                  {% for event in month_group.events %}
+                    {% include "community/partials/schedule_event_card.html" with event=event filter_by_day=False %}
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#262632] bg-[#121216]/60 px-6 py-12 text-center">
+          <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#18181F] text-[#F4A7BB]">
+            {% lucide_icon "calendar" "w-6 h-6" %}
+          </div>
+          <h3 class="font-display text-base font-semibold text-[#F8F9FA]">
+            No se encontraron actividades con estos filtros
+          </h3>
+          <p class="mt-1 max-w-md text-sm text-[#A1A1AA]">
+            Intenta cambiar a "Todas (histórico)" o ajusta los filtros de estado, categoría o integrante.
+          </p>
+        </div>
+      {% endif %}
+    </section>
+  {% endif %}
+</div>

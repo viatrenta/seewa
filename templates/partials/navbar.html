@@ -30,6 +30,10 @@
           class="py-1 transition {% if request.resolver_match.app_name == 'editorial' and 'blog' in request.resolver_match.url_name %}text-[#F4A7BB] border-b-2 border-[#FF007F]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
         >Blog</a>
         <a
+          href="{% url 'schedule_calendar' %}"
+          class="py-1 transition {% if request.resolver_match.url_name == 'schedule_calendar' %}text-[#F4A7BB] border-b-2 border-[#FF007F]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
+        >Calendario</a>
+        <a
           href="{% url 'media_hub:gallery_list' %}"
           class="py-1 transition {% if request.resolver_match.app_name == 'media_hub' %}text-[#F4A7BB] border-b-2 border-[#FF007F]{% else %}text-[#A1A1AA] hover:text-[#F8F9FA]{% endif %}"
         >Galería</a>
@@ -159,6 +163,7 @@
       <a href="{% url 'core:home' %}" class="rounded-xl px-3 py-2 text-[#F8F9FA] hover:bg-[#121216]">Inicio</a>
       <a href="{% url 'editorial:news_list' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Noticias</a>
       <a href="{% url 'editorial:blog_list' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Blog</a>
+      <a href="{% url 'schedule_calendar' %}" class="rounded-xl px-3 py-2 {% if request.resolver_match.url_name == 'schedule_calendar' %}bg-[#121216] text-[#F4A7BB]{% else %}text-[#A1A1AA] hover:bg-[#121216] hover:text-white{% endif %}">Calendario</a>
       <a href="{% url 'media_hub:gallery_list' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Galería</a>
       <a href="{% url 'wiki:home' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Wiki</a>
       <a href="{% url 'engagement:hub' %}" class="rounded-xl px-3 py-2 text-[#A1A1AA] hover:bg-[#121216] hover:text-white">Comunidad</a>

@@ -18,7 +18,7 @@
           type="search"
           name="q"
           value="{{ query }}"
-          placeholder="Busca noticias, blog, álbumes, canciones, integrantes, eras o galería..."
+          placeholder="Busca noticias, blog, calendario, álbumes, canciones, integrantes, eras o galería..."
           class="w-full rounded-xl border border-[#262632] bg-[#0B0B0F] py-3 pl-11 pr-4 text-sm text-[#F8F9FA] placeholder-[#71717A] focus:border-[#FF007F] focus:outline-none focus:ring-2 focus:ring-[#FF007F]/25"
         >
       </div>
@@ -158,6 +158,36 @@
         </section>
       {% endif %}
 
+      {% if schedule_results %}
+        <section class="space-y-4">
+          <h2 class="font-display text-base font-bold uppercase tracking-wider text-[#F4A7BB]">
+            Calendario de Actividades ({{ schedule_results|length }})
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for event in schedule_results %}
+              <a href="{{ event.get_absolute_url }}" class="block rounded-2xl border {% if event.is_rumor %}border-dashed border-amber-400/40{% else %}border-[#262632]{% endif %} bg-[#121216] p-5 transition hover:border-[#FF007F]/60">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[#A1A1AA]">
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase {{ event.status_badge_classes }}">
+                      <span class="h-1.5 w-1.5 rounded-full {{ event.status_dot_class }}"></span>
+                      {{ event.get_status_display }}
+                    </span>
+                    <span class="rounded-full border border-[#262632] bg-[#18181F] px-2.5 py-0.5 text-[11px]">
+                      {{ event.get_category_display }}
+                    </span>
+                  </div>
+                  <time class="font-medium text-[#F4A7BB]">{{ event.event_date|date:"d M Y" }}</time>
+                </div>
+                <h3 class="mt-2 font-display text-base font-bold text-[#F8F9FA] line-clamp-2">{{ event.title }}</h3>
+                {% if event.location %}
+                  <p class="mt-1 text-xs text-[#A1A1AA] line-clamp-1">{{ event.location }}</p>
+                {% endif %}
+              </a>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
       {% if media_results %}
         <section class="space-y-4">
           <h2 class="font-display text-base font-bold uppercase tracking-wider text-[#F4A7BB]">
@@ -196,7 +226,7 @@
     {% endif %}
   {% else %}
     <div class="rounded-2xl border border-[#262632] bg-[#121216] p-6 text-sm text-[#A1A1AA]">
-      Escribe un término para buscar en Noticias, Blog, Wiki (Integrantes, Eras, Álbumes y Canciones) y Galería Multimedia.
+      Escribe un término para buscar en Noticias, Blog, Calendario, Wiki (Integrantes, Eras, Álbumes y Canciones) y Galería Multimedia.
     </div>
   {% endif %}
 </div>
